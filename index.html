@@ -581,7 +581,7 @@
               <div style="display:flex;justify-content:center">
                 <button type="button" class="mini-btn" id="download-video-btn" hidden>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4-4m-4 4-4-4M4 20h16"/></svg>
-                  Unduh video hasil
+                  <span id="download-video-label">Unduh video hasil</span>
                 </button>
               </div>
             </div>
@@ -769,7 +769,7 @@
         var videoSlot = $("video-slot"), videoInput = $("video-input"),
             videoMeta = $("video-meta"), videoChange = $("video-change");
         var videoResultSlot = $("video-result-slot"), videoResultMeta = $("video-result-meta"),
-            downloadVideoBtn = $("download-video-btn");
+            downloadVideoBtn = $("download-video-btn"), downloadVideoLabel = $("download-video-label");
         var motionNotes = $("motion-notes"), vmodeHint = $("vmode-hint");
         var stage2Error = $("stage-2-error"), stage2ErrorText = $("stage-2-error-text");
         var videoNotice = $("video-notice"),
@@ -1571,22 +1571,111 @@
           return parts.join(" ");
         }
 
-        /* ---------- pemotong & penyambung video di browser (ffmpeg.wasm) ---------- */
-        var FFMPEG_JS = "https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.15/dist/umd/ffmpeg.js";
-        var FFMPEG_UTIL_JS = "https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.2/dist/umd/index.js";
-        var FFMPEG_WORKER = "https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.15/dist/umd/814.ffmpeg.js";
-        var FFMPEG_CORE_BASE = "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd";
+        /* ---------- pemotong & penyambung video di browser (ffmpeg.wasm) ----------
+           File ffmpeg disajikan same-origin dari folder vendor/ di samping halaman
+           ini (bukan CDN), supaya worker pemotong bisa jalan sebagai worker klasik
+           dari origin yang sama. File wasm-nya ±32 MB, melebihi batas unggah web
+           GitHub 25 MB, jadi disimpan sebagai dua potongan (.part1 + .part2) yang
+           diambil berurutan lalu digabungkan lagi jadi satu Blob di browser. */
+        var FFMPEG_JS = "vendor/ffmpeg.js";
+        var FFMPEG_UTIL_JS = "vendor/ffmpeg-util.js";
+        var FFMPEG_WORKER = "vendor/814.ffmpeg.js";
+        var FFMPEG_CORE_JS = "vendor/ffmpeg-core.js";
+        var FFMPEG_CORE_WASM_PART1 = "vendor/ffmpeg-core.wasm.part1";
+        var FFMPEG_CORE_WASM_PART2 = "vendor/ffmpeg-core.wasm.part2";
         var ffmpegInstance = null;
         var ffmpegLoading = null;
+        var ffmpegWasmBlobURL = null;
 
+        function briefCause(err) {
+          var s = err && err.message ? String(err.message) : String(err || "");
+          s = s.replace(/^Pemotong video gagal dimuat\. Sebab teknis:\s*/, "")
+               .replace(/\s+/g, " ").trim();
+          if (s.length > 180) s = s.slice(0, 177) + "…";
+          return s || "sebab tidak diketahui";
+        }
+        function ffmpegFail(cause) {
+          return {
+            message: "Pemotong video gagal dimuat. Sebab teknis: " + cause + ".",
+            ffmpegCause: cause
+          };
+        }
         function loadScript(src) {
           return new Promise(function (resolve, reject) {
             var el = document.createElement("script");
             el.src = src;
             el.onload = function () { resolve(); };
-            el.onerror = function () { reject({ message: "Gagal memuat pemotong video dari CDN. Periksa koneksi internet, lalu coba lagi." }); };
+            el.onerror = function () {
+              reject(ffmpegFail(src + " gagal dimuat (file tidak ada atau jaringan terputus)"));
+            };
             document.head.appendChild(el);
           });
+        }
+        /* toBlobURL dari FFmpegUtil bila tersedia; bila tidak, dibuat sendiri —
+           pemotong tidak boleh ikut gagal hanya karena util-nya tidak termuat. */
+        async function ffmpegToBlobURL(url, type) {
+          var util = window.FFmpegUtil && window.FFmpegUtil.toBlobURL;
+          if (util) return util(url, type);
+          var resp = await fetch(url);
+          if (!resp.ok) throw ffmpegFail(url + " HTTP " + resp.status);
+          var buf = await resp.arrayBuffer();
+          return URL.createObjectURL(new Blob([buf], { type: type }));
+        }
+        function ffmpegAbsURL(rel) {
+          return new URL(rel, document.baseURI).href;
+        }
+        function ffmpegWithTimeout(promise, ms, cause) {
+          var timer = null;
+          return Promise.race([
+            promise,
+            new Promise(function (resolve, reject) {
+              timer = setTimeout(function () { reject({ message: cause }); }, ms);
+            })
+          ]).then(function (value) {
+            clearTimeout(timer);
+            return value;
+          }, function (err) {
+            clearTimeout(timer);
+            throw err;
+          });
+        }
+        /* Cek cepat keberadaan file vendor, supaya file yang hilang ketahuan
+           langsung — bukan menunggu worker yang tidak pernah merespons. */
+        async function checkVendorFile(rel) {
+          var resp;
+          try {
+            resp = await fetch(rel, { method: "HEAD" });
+          } catch (e) {
+            throw ffmpegFail(rel + " tidak terjangkau (" + briefCause(e) + ")");
+          }
+          if (!resp.ok) throw ffmpegFail(rel + " HTTP " + resp.status);
+        }
+        /* Ambil satu potongan wasm; kegagalannya menyebut file potongannya
+           supaya sebab teknisnya jelas (part1/part2 yang mana yang bermasalah). */
+        async function fetchWasmPart(rel) {
+          var resp;
+          try {
+            resp = await fetch(rel);
+          } catch (e) {
+            throw ffmpegFail(rel + " tidak terjangkau (" + briefCause(e) + ")");
+          }
+          if (!resp.ok) throw ffmpegFail(rel + " HTTP " + resp.status);
+          try {
+            return await resp.arrayBuffer();
+          } catch (e) {
+            throw ffmpegFail(rel + " gagal dibaca (" + briefCause(e) + ")");
+          }
+        }
+        /* Gabungkan part1 + part2 (diambil berurutan) menjadi satu Blob wasm,
+           lalu pakai URL blob gabungan itu sebagai wasmURL. Hasil gabungan
+           disimpan supaya percobaan ulang tidak mengunduh ±32 MB lagi. */
+        async function ffmpegWasmURL() {
+          if (ffmpegWasmBlobURL) return ffmpegWasmBlobURL;
+          var part1 = await fetchWasmPart(FFMPEG_CORE_WASM_PART1);
+          var part2 = await fetchWasmPart(FFMPEG_CORE_WASM_PART2);
+          var blob = new Blob([part1, part2], { type: "application/wasm" });
+          ffmpegWasmBlobURL = URL.createObjectURL(blob);
+          return ffmpegWasmBlobURL;
         }
         function ensureFFmpeg(onStatus) {
           if (ffmpegInstance) return Promise.resolve(ffmpegInstance);
@@ -1594,23 +1683,56 @@
           ffmpegLoading = (async function () {
             if (onStatus) onStatus("Menyiapkan pemotong video di browser (unduhan sekali, ±30 MB)…");
             await loadScript(FFMPEG_JS);
-            await loadScript(FFMPEG_UTIL_JS);
+            try { await loadScript(FFMPEG_UTIL_JS); } catch (e) { /* util opsional */ }
             var FFmpeg = window.FFmpegWASM && window.FFmpegWASM.FFmpeg;
-            var toBlobURL = window.FFmpegUtil && window.FFmpegUtil.toBlobURL;
-            if (!FFmpeg || !toBlobURL) {
-              throw { message: "Pemotong video gagal dimuat. Muat ulang halaman ini, lalu coba lagi." };
+            if (!FFmpeg) {
+              throw ffmpegFail(FFMPEG_JS + " termuat tapi FFmpegWASM tidak tersedia");
             }
-            var ff = new FFmpeg();
-            await ff.load({
-              classWorkerURL: await toBlobURL(FFMPEG_WORKER, "text/javascript"),
-              coreURL: await toBlobURL(FFMPEG_CORE_BASE + "/ffmpeg-core.js", "text/javascript"),
-              wasmURL: await toBlobURL(FFMPEG_CORE_BASE + "/ffmpeg-core.wasm", "application/wasm")
-            });
-            ffmpegInstance = ff;
-            return ff;
+            await checkVendorFile(FFMPEG_WORKER);
+            await checkVendorFile(FFMPEG_CORE_JS);
+            await checkVendorFile(FFMPEG_CORE_WASM_PART1);
+            await checkVendorFile(FFMPEG_CORE_WASM_PART2);
+            /* Wasm digabungkan sekali dari dua potongannya; URL blob yang sama
+               dipakai cara utama maupun cara cadangan, jadi tidak ada unduhan
+               ±32 MB kedua bila cara pertama gagal. */
+            var wasmURL = await ffmpegWasmURL();
+            var causes = [];
+            /* Cara utama same-origin: worker klasik 814.ffmpeg.js dimuat otomatis
+               dari folder vendor/ yang sama dengan ffmpeg.js, core diberi URL
+               absolut same-origin dan wasm diberi URL blob hasil gabungan. */
+            var ff = null;
+            try {
+              ff = new FFmpeg();
+              await ffmpegWithTimeout(ff.load({
+                coreURL: ffmpegAbsURL(FFMPEG_CORE_JS),
+                wasmURL: wasmURL
+              }), 180000, "ffmpeg-core tidak merespons dalam 3 menit (worker klasik)");
+              ffmpegInstance = ff;
+              return ff;
+            } catch (e) {
+              causes.push("worker klasik: " + briefCause(e));
+              if (ff) { try { ff.terminate(); } catch (ignore) { /* abaikan */ } }
+            }
+            /* Cara cadangan: worker + core lewat blob URL. */
+            var ff2 = null;
+            try {
+              ff2 = new FFmpeg();
+              await ffmpegWithTimeout(ff2.load({
+                classWorkerURL: await ffmpegToBlobURL(FFMPEG_WORKER, "text/javascript"),
+                coreURL: await ffmpegToBlobURL(FFMPEG_CORE_JS, "text/javascript"),
+                wasmURL: wasmURL
+              }), 180000, "ffmpeg-core tidak merespons dalam 3 menit (worker blob)");
+              ffmpegInstance = ff2;
+              return ff2;
+            } catch (e) {
+              causes.push("worker blob: " + briefCause(e));
+              if (ff2) { try { ff2.terminate(); } catch (ignore) { /* abaikan */ } }
+            }
+            throw ffmpegFail(causes.join("; "));
           })().catch(function (err) {
             ffmpegLoading = null;
-            throw err;
+            if (err && err.ffmpegCause) throw err;
+            throw ffmpegFail(briefCause(err));
           });
           return ffmpegLoading;
         }
@@ -1647,6 +1769,9 @@
           if (!seg.src) {
             var video;
             if (job.mode === "gerakan") {
+              if (!ff) {
+                throw { message: "Pemotong video tidak tersedia untuk memotong video referensi. Sebab teknis: " + (job.ffmpegCause || "tidak diketahui") + "." };
+              }
               seg.status = "cutting";
               setLongProgress("Memotong video referensi (potongan " + (seg.index + 1) + " dari " + total + ")…");
               var cut = await cutSegmentFile(ff, job, seg);
@@ -1678,7 +1803,9 @@
             if (!src) throw { message: "Model tidak mengembalikan video untuk potongan " + (seg.index + 1) + "." };
             seg.src = src;
           }
-          if (total > 1 && !seg.blob) {
+          /* File potongan hanya perlu diambil bila akan disambung otomatis;
+             tanpa pemotong, unduhan per potongan memakai seg.src langsung. */
+          if (total > 1 && ff && !seg.blob) {
             try {
               var resp = await fetch(seg.src);
               if (!resp.ok) throw new Error("fetch failed");
@@ -1782,6 +1909,7 @@
             '<span id="video-elapsed">0:00 — jangan tutup halaman ini</span></span>';
           videoResultMeta.hidden = true;
           downloadVideoBtn.hidden = true;
+          downloadVideoLabel.textContent = "Unduh video hasil";
           showNotice(videoNotice, videoNoticeTitle, videoNoticeText,
             total > 1 ? "Mode durasi panjang berjalan: " + total + " potongan." : "Video sedang disiapkan…",
             total > 1
@@ -1797,10 +1925,31 @@
           (async function () {
             try {
               await ensureSignedIn();
-              var ff = await ensureFFmpeg(function (msg) { setLongProgress(msg); });
-              job.inputName = "input" + inputExt(state.videoFile);
-              setLongProgress("Menyiapkan video referensi…");
-              await writeJobInput(ff, job);
+              /* Pemotong gagal dimuat: mode gerakan memang tidak bisa jalan tanpa
+                 pemotong, tapi mode karakter persis tetap menggenerate potongan
+                 satu-satu (tanpa sambung otomatis & tanpa musik) supaya generate
+                 tidak ikut gagal total. Sebab teknisnya ditampilkan apa adanya. */
+              var ff = null;
+              job.ffmpegCause = "";
+              try {
+                ff = await ensureFFmpeg(function (msg) { setLongProgress(msg); });
+              } catch (ffErr) {
+                if (job.mode !== "karakter") throw ffErr;
+                job.ffmpegCause = (ffErr && ffErr.ffmpegCause) || briefCause(ffErr);
+              }
+              job.noStitch = !ff && total > 1;
+              if (ff) {
+                job.inputName = "input" + inputExt(state.videoFile);
+                setLongProgress("Menyiapkan video referensi…");
+                await writeJobInput(ff, job);
+              } else {
+                showNotice(videoNotice, videoNoticeTitle, videoNoticeText,
+                  "Pemotong video gagal dimuat — lanjut tanpa sambung otomatis.",
+                  "Sebab teknis: " + job.ffmpegCause + ". Mode karakter persis tetap jalan: " +
+                  "tiap potongan digenerate satu-satu dan bisa diunduh dari daftar potongan di bawah. " +
+                  "Kali ini potongan tidak disambung otomatis dan musik asli tidak ditempel.");
+                setLongProgress("Pemotong video gagal dimuat — generate potongan satu-satu…");
+              }
               for (var i = 0; i < total; i++) {
                 var seg = job.segments[i];
                 if (seg.status === "done") continue;
@@ -1819,27 +1968,43 @@
               var finalSrc;
               if (total === 1) {
                 finalSrc = job.segments[0].src;
-              } else {
+              } else if (ff) {
                 if (state.cancelLong) throw { cancelled: true };
                 var finalBlob = await stitchJob(ff, job);
                 finalSrc = URL.createObjectURL(finalBlob);
+              } else {
+                /* Tanpa pemotong: tampilkan potongan 1, sisanya diunduh satu-satu. */
+                finalSrc = job.segments[0].src;
               }
               state.videoResultSrc = finalSrc;
               showVideoResult(finalSrc);
               videoResultMeta.hidden = false;
-              videoResultMeta.textContent = total > 1
-                ? "Video panjang jadi (±" + formatDuration(job.duration) + ", " + total + " potongan tersambung) — putar untuk memeriksa, lalu unduh supaya tidak hilang."
-                : "Video hasil jadi — putar untuk memeriksa, lalu unduh supaya tidak hilang.";
+              videoResultMeta.textContent = job.noStitch
+                ? "Potongan 1 dari " + total + " ditampilkan di atas. Unduh tiap potongan dari daftar potongan di bawah — kali ini tidak disambung otomatis dan tanpa musik asli, karena pemotong video gagal dimuat."
+                : total > 1
+                  ? "Video panjang jadi (±" + formatDuration(job.duration) + ", " + total + " potongan tersambung) — putar untuk memeriksa, lalu unduh supaya tidak hilang."
+                  : "Video hasil jadi — putar untuk memeriksa, lalu unduh supaya tidak hilang.";
+              downloadVideoLabel.textContent = job.noStitch ? "Unduh potongan 1" : "Unduh video hasil";
               downloadVideoBtn.hidden = false;
-              stage2Pill.textContent = "Video jadi";
-              setLongProgress(total > 1 ? "Selesai — semua potongan tersambung jadi satu" : "Selesai", 100);
-              showNotice(videoNotice, videoNoticeTitle, videoNoticeText,
-                "Video jadi.",
-                total > 1
-                  ? "Hasilnya satu video utuh ±" + formatDuration(job.duration) +
-                    (job.hasAudio ? " dengan musik asli dari awal sampai akhir" : "") +
-                    ". Putar di kotak Hasil motion control, lalu tekan Unduh video hasil. Potongan satuannya juga bisa diunduh dari daftar potongan."
-                  : "Putar hasilnya di kotak Hasil motion control, lalu tekan Unduh video hasil.");
+              stage2Pill.textContent = job.noStitch ? "Potongan jadi" : "Video jadi";
+              setLongProgress(job.noStitch
+                ? "Selesai — " + total + " potongan jadi, unduh satu-satu dari daftar di bawah"
+                : total > 1 ? "Selesai — semua potongan tersambung jadi satu" : "Selesai", 100);
+              if (job.noStitch) {
+                showNotice(videoNotice, videoNoticeTitle, videoNoticeText,
+                  "Potongan jadi, tanpa sambungan otomatis.",
+                  "Pemotong video gagal dimuat (sebab teknis: " + job.ffmpegCause + "), jadi " +
+                  total + " potongan ini tidak disambung jadi satu dan musik asli tidak ditempel. " +
+                  "Unduh tiap potongan dari daftar potongan di bawah sebelum menutup halaman ini.");
+              } else {
+                showNotice(videoNotice, videoNoticeTitle, videoNoticeText,
+                  "Video jadi.",
+                  total > 1
+                    ? "Hasilnya satu video utuh ±" + formatDuration(job.duration) +
+                      (job.hasAudio ? " dengan musik asli dari awal sampai akhir" : "") +
+                      ". Putar di kotak Hasil motion control, lalu tekan Unduh video hasil. Potongan satuannya juga bisa diunduh dari daftar potongan."
+                    : "Putar hasilnya di kotak Hasil motion control, lalu tekan Unduh video hasil.");
+              }
               videoResultSlot.scrollIntoView({ behavior: "smooth", block: "center" });
             } catch (err) {
               if (state.videoResultSrc) {
