@@ -1,0 +1,2173 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Motion Control Versi Publik</title>
+    <meta name="description" content="Ganti kostum karakter, setujui gambarnya, lalu buat video motion control mengikuti gerakan dan musik video referensi — durasi berapa pun, otomatis dipotong per potongan lalu disambung." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://js.puter.com/v2/"></script>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f4ecdd;
+        --surface: #fffaf0;
+        --surface-2: #ece0c9;
+        --text: #241b0e;
+        --dim: #6f6046;
+        --border: #ddd0b4;
+        --accent: #d99a06;
+        --accent-strong: #9a6b02;
+        --accent-soft: rgba(217, 154, 6, 0.16);
+        --on-accent: #241b0e;
+        --ok: #0f766e;
+        --ok-soft: rgba(15, 118, 110, 0.13);
+        --bad: #b4232f;
+        --bad-soft: rgba(198, 47, 59, 0.1);
+        --shadow: 0 14px 34px rgba(90, 64, 10, 0.1);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #14110d;
+          --surface: #211c16;
+          --surface-2: #2b251d;
+          --text: #f3ead9;
+          --dim: #b3a48c;
+          --border: #3a3226;
+          --accent: #f2b90d;
+          --accent-strong: #f2b90d;
+          --accent-soft: rgba(242, 185, 13, 0.16);
+          --on-accent: #241b0e;
+          --ok: #2dd4bf;
+          --ok-soft: rgba(45, 212, 191, 0.13);
+          --bad: #ff8a91;
+          --bad-soft: rgba(255, 107, 116, 0.12);
+          --shadow: 0 14px 34px rgba(0, 0, 0, 0.34);
+        }
+      }
+      * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      button, input, textarea { font: inherit; }
+      button { cursor: pointer; }
+      button:disabled { cursor: not-allowed; opacity: 0.45; }
+      .wrap { width: min(1040px, 100%); margin: 0 auto; padding: 18px 16px 44px; }
+      @media (min-width: 720px) { .wrap { padding: 28px 24px 56px; } }
+
+      .hero { display: grid; gap: 16px; margin-bottom: 16px; }
+      @media (min-width: 820px) {
+        .hero { grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.85fr); align-items: stretch; }
+      }
+      .badge {
+        display: inline-flex; align-items: center; gap: 7px;
+        min-height: 32px; padding: 5px 12px; border-radius: 999px;
+        background: var(--accent-soft); color: var(--text);
+        font-size: 12px; font-weight: 800; letter-spacing: 0.02em;
+      }
+      .badge svg { color: var(--accent-strong); }
+      h1 {
+        margin: 12px 0 8px; font-size: clamp(32px, 6vw, 52px);
+        line-height: 1.04; letter-spacing: -0.035em; font-weight: 800;
+      }
+      h1 .gold { color: var(--accent-strong); }
+      .lede { margin: 0; max-width: 640px; color: var(--dim); font-size: 16px; line-height: 1.65; }
+      .hero-note {
+        border: 1px solid var(--border); border-radius: 18px; background: var(--surface);
+        padding: 16px; box-shadow: var(--shadow);
+      }
+      .hero-note h2 { margin: 0 0 10px; font-size: 15px; }
+      .check-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+      .check-list li { display: flex; gap: 9px; align-items: flex-start; font-size: 13.5px; line-height: 1.45; }
+      .check-list svg { flex: none; margin-top: 1px; }
+      .check-list .yes { color: var(--ok); }
+      .check-list .no { color: var(--accent-strong); }
+      .check-list small { display: block; color: var(--dim); font-size: 12px; margin-top: 1px; }
+      .auth-row {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 9px;
+        margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border);
+      }
+      .auth-status { font-size: 12.5px; color: var(--dim); line-height: 1.45; flex: 1; min-width: 140px; }
+      .auth-status strong { color: var(--text); }
+
+      .rail {
+        display: flex; align-items: center; gap: 10px;
+        border: 1px solid var(--border); border-radius: 18px; background: var(--surface);
+        padding: 13px 16px; margin-bottom: 16px;
+      }
+      .rail-step { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
+      .rail-num {
+        width: 44px; height: 44px; flex: none; border-radius: 50%;
+        display: grid; place-items: center; border: 2px solid var(--border);
+        background: var(--surface); color: var(--dim); font-weight: 800; font-size: 16px;
+      }
+      .rail-step.active .rail-num { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+      .rail-step.done .rail-num { background: var(--ok); border-color: var(--ok); color: #fff; }
+      .rail-step strong { display: block; font-size: 14px; line-height: 1.25; }
+      .rail-step span { display: block; font-size: 12px; color: var(--dim); line-height: 1.3; }
+      .rail-step.locked strong { color: var(--dim); }
+      .rail-line { width: 28px; height: 3px; flex: none; border-radius: 99px; background: var(--border); }
+      .rail-line.open { background: var(--ok); }
+      @media (min-width: 720px) { .rail-line { width: 64px; } .rail { padding: 14px 20px; } }
+
+      .card {
+        border: 1px solid var(--border); border-radius: 20px; background: var(--surface);
+        padding: 18px; margin-bottom: 16px; box-shadow: var(--shadow);
+      }
+      @media (min-width: 720px) { .card { padding: 24px; } }
+      .card.locked-card { border-style: dashed; box-shadow: none; }
+      .card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+      .card h2 { margin: 0; font-size: 19px; letter-spacing: -0.01em; display: flex; align-items: center; gap: 9px; }
+      .card h2 svg { color: var(--accent-strong); flex: none; }
+      .card.locked-card h2 svg { color: var(--dim); }
+      .card-sub { margin: 7px 0 0; color: var(--dim); font-size: 14px; line-height: 1.6; max-width: 760px; }
+      .status-pill {
+        display: inline-flex; align-items: center; gap: 6px; min-height: 30px;
+        padding: 4px 11px; border-radius: 999px; font-size: 12px; font-weight: 800;
+        background: var(--surface-2); color: var(--dim);
+      }
+      .status-pill.ok { background: var(--ok-soft); color: var(--ok); }
+      .status-pill.gold { background: var(--accent-soft); color: var(--text); }
+
+      .frames { display: grid; gap: 16px; margin-top: 18px; }
+      @media (min-width: 720px) { .frames.three { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+      @media (min-width: 720px) { .frames.two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+      .frame-label {
+        margin: 0 0 8px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim);
+      }
+      .slot {
+        position: relative; display: block; width: 100%; aspect-ratio: 3 / 4;
+        overflow: hidden; border-radius: 16px; border: 2px dashed var(--border);
+        background: var(--surface-2); color: var(--text); padding: 0; text-align: center;
+      }
+      .slot.filled { border: 1px solid var(--border); }
+      .slot img, .slot video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+      .slot .empty {
+        position: absolute; inset: 0; display: flex; flex-direction: column;
+        align-items: center; justify-content: center; gap: 8px; padding: 18px; color: var(--dim);
+      }
+      .slot .empty svg { color: var(--dim); }
+      .slot .empty strong { color: var(--text); font-size: 14.5px; line-height: 1.35; }
+      .slot .empty span { font-size: 12.5px; line-height: 1.5; }
+      .slot .swap {
+        position: absolute; right: 9px; bottom: 9px; z-index: 2;
+        display: inline-flex; align-items: center; gap: 5px;
+        background: rgba(0,0,0,0.62); color: #fff; border-radius: 999px;
+        padding: 5px 10px; font-size: 11px; font-weight: 800;
+      }
+      .slot .approved-tag {
+        position: absolute; left: 9px; top: 9px; z-index: 2;
+        display: inline-flex; align-items: center; gap: 5px;
+        background: var(--ok); color: #fff; border-radius: 999px;
+        padding: 5px 10px; font-size: 11px; font-weight: 800;
+      }
+      .spinner {
+        width: 38px; height: 38px; border-radius: 50%;
+        border: 4px solid var(--border); border-top-color: var(--accent);
+        animation: spin 0.9s linear infinite;
+      }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      .file-meta { margin: 8px 2px 0; font-size: 12px; color: var(--dim); overflow-wrap: anywhere; line-height: 1.45; }
+      .mini-btn {
+        display: inline-flex; align-items: center; gap: 6px; min-height: 38px;
+        margin-top: 9px; padding: 7px 13px; border-radius: 999px;
+        border: 1px solid var(--border); background: var(--surface); color: var(--dim);
+        font-size: 12.5px; font-weight: 700; text-decoration: none;
+      }
+      .video-slot { aspect-ratio: 9 / 16; max-height: 500px; margin-inline: auto; background: #100d09; border-color: var(--border); }
+      @media (max-width: 719px) { .video-slot { max-width: 320px; } }
+      .video-slot video { object-fit: contain; background: #000; }
+      .video-slot .empty { color: rgba(255,255,255,0.66); }
+      .video-slot .empty strong { color: #fff; }
+      .video-slot .empty svg { color: rgba(255,255,255,0.66); }
+      .video-slot .spinner { border-color: rgba(255,255,255,0.25); border-top-color: var(--accent); }
+
+      .field { margin-top: 20px; }
+      .field > label, .field > .field-label {
+        display: block; margin-bottom: 8px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim);
+      }
+      textarea, input[type="text"] {
+        width: 100%; border: 1px solid var(--border); border-radius: 13px;
+        background: var(--bg); color: var(--text); padding: 11px 13px;
+        font-size: 16px; line-height: 1.5; outline: none;
+      }
+      textarea { resize: vertical; min-height: 58px; }
+      textarea:focus, input[type="text"]:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+      .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+      .chip {
+        min-height: 38px; padding: 7px 13px; border-radius: 999px;
+        border: 1px solid var(--border); background: var(--surface); color: var(--dim);
+        font-size: 12.5px; font-weight: 700; text-align: left;
+      }
+      .chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+
+      .options-grid { display: grid; gap: 18px; margin-top: 20px; }
+      @media (min-width: 720px) { .options-grid { grid-template-columns: 1fr 1fr; } }
+      .segmented { display: flex; flex-wrap: wrap; gap: 7px; }
+      .segmented button {
+        min-height: 42px; padding: 8px 14px; border-radius: 999px;
+        border: 1px solid var(--border); background: var(--surface); color: var(--dim);
+        font-size: 13.5px; font-weight: 700;
+      }
+      .segmented button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+      .hint { margin: 8px 0 0; font-size: 12.5px; color: var(--dim); line-height: 1.5; }
+      .switch-row {
+        width: 100%; min-height: 58px; display: flex; align-items: center; justify-content: space-between; gap: 14px;
+        border: 1px solid var(--border); border-radius: 14px; background: var(--bg);
+        padding: 11px 14px; text-align: left; color: var(--text);
+      }
+      .switch-row strong { display: block; font-size: 14px; }
+      .switch-row span { display: block; font-size: 12.5px; color: var(--dim); line-height: 1.45; margin-top: 2px; }
+      .switch-track {
+        position: relative; width: 50px; height: 29px; flex: none; border-radius: 999px;
+        background: var(--surface-2); transition: background 0.18s ease;
+      }
+      .switch-track::after {
+        content: ""; position: absolute; top: 2.5px; left: 3px; width: 24px; height: 24px;
+        border-radius: 50%; background: #fff; box-shadow: 0 1px 5px rgba(0,0,0,0.28);
+        transition: left 0.18s ease;
+      }
+      .switch-row[aria-checked="true"] .switch-track { background: var(--accent); }
+      .switch-row[aria-checked="true"] .switch-track::after { left: 23px; }
+
+      .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-top: 22px; }
+      .primary, .ghost {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        min-height: 46px; padding: 10px 19px; border-radius: 999px;
+        font-size: 14px; font-weight: 800; text-decoration: none;
+      }
+      .primary { border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent); }
+      .ghost { border: 1px solid var(--border); background: var(--surface); color: var(--text); font-weight: 700; }
+      .primary:active, .ghost:active, .chip:active, .segmented button:active { transform: translateY(1px); }
+
+      .notice {
+        display: none; margin-top: 16px; border-radius: 15px; padding: 14px 15px;
+        border: 1px solid var(--accent); background: var(--accent-soft);
+        font-size: 14px; line-height: 1.6;
+      }
+      .notice.show { display: flex; gap: 10px; align-items: flex-start; }
+      .notice svg { flex: none; margin-top: 2px; color: var(--accent-strong); }
+      .notice strong { display: block; margin-bottom: 2px; }
+      .error {
+        display: none; margin-top: 16px; border-radius: 15px; padding: 13px 15px;
+        border: 1px solid var(--bad); background: var(--bad-soft);
+        font-size: 14px; line-height: 1.55;
+      }
+      .error.show { display: flex; gap: 10px; align-items: flex-start; }
+      .error svg { flex: none; margin-top: 2px; color: var(--bad); }
+
+      .summary-box {
+        margin-top: 18px; border: 1px solid var(--border); border-radius: 16px;
+        background: var(--bg); padding: 15px;
+      }
+      .summary-box h3 { margin: 0 0 10px; font-size: 14px; }
+      .summary-grid { display: grid; gap: 9px; }
+      @media (min-width: 720px) { .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+      .summary-item { min-width: 0; }
+      .summary-item dt {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px;
+        letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); font-weight: 700;
+      }
+      .summary-item dd { margin: 3px 0 0; font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere; }
+      .copy-feedback { font-size: 12.5px; color: var(--ok); font-weight: 700; }
+
+      .steps { display: grid; gap: 12px; margin-top: 16px; }
+      @media (min-width: 820px) { .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+      .step {
+        border: 1px solid var(--border); border-radius: 16px; background: var(--bg); padding: 16px;
+      }
+      .step .n {
+        width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+        background: var(--accent); color: var(--on-accent); font-weight: 800; margin-bottom: 11px;
+      }
+      .step h3 { margin: 0 0 6px; font-size: 15px; }
+      .step p { margin: 0; color: var(--dim); font-size: 13.5px; line-height: 1.6; }
+
+      .plan-box {
+        margin-top: 18px; border: 1px solid var(--accent); border-radius: 16px;
+        background: var(--accent-soft); padding: 15px 16px;
+        font-size: 14px; line-height: 1.65;
+      }
+      .plan-box strong { display: block; margin-bottom: 3px; }
+      .progress-panel {
+        margin-top: 16px; border: 1px solid var(--border); border-radius: 16px;
+        background: var(--bg); padding: 15px 16px;
+      }
+      .progress-head {
+        display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px;
+        font-size: 14px; font-weight: 800;
+      }
+      .progress-head span { font-size: 12.5px; font-weight: 700; color: var(--dim); }
+      .progress-track {
+        height: 10px; border-radius: 99px; background: var(--surface-2);
+        overflow: hidden; margin-top: 10px;
+      }
+      .progress-fill {
+        height: 100%; width: 0%; border-radius: 99px; background: var(--accent);
+        transition: width 0.4s ease;
+      }
+      .segment-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 7px; }
+      .segment-list li {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+        border: 1px solid var(--border); border-radius: 12px; background: var(--surface);
+        padding: 9px 12px; font-size: 13px; line-height: 1.45;
+      }
+      .segment-list .seg-name { font-weight: 800; }
+      .segment-list .seg-range { color: var(--dim); font-size: 12.5px; }
+      .segment-list .seg-status { margin-left: auto; font-size: 12.5px; font-weight: 800; color: var(--dim); }
+      .segment-list li.done .seg-status { color: var(--ok); }
+      .segment-list li.failed .seg-status { color: var(--bad); }
+      .segment-list li.working .seg-status { color: var(--accent-strong); }
+      .segment-list .seg-dl {
+        min-height: 34px; padding: 5px 11px; border-radius: 999px;
+        border: 1px solid var(--border); background: var(--surface); color: var(--dim);
+        font-size: 12px; font-weight: 700;
+      }
+
+      footer { color: var(--dim); font-size: 12.5px; line-height: 1.65; padding: 4px 2px 0; }
+      .hidden-input { display: none; }
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        .switch-track, .switch-track::after { transition: none; }
+        .spinner { animation-duration: 2.4s; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <header class="hero">
+        <div>
+          <span class="badge">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></svg>
+            Versi publik · generate via Puter
+          </span>
+          <h1>Gambar dulu,<br /><span class="gold">baru video.</span></h1>
+          <p class="lede">
+            Ganti kostum karakter dengan wajah dan tubuh tetap sama seperti referensi,
+            setujui gambarnya, lalu buat karakter bergerak mengikuti gerakan dan musik
+            video referensi — durasi berapa pun, langsung dari halaman ini, termasuk dari Chrome.
+          </p>
+        </div>
+        <aside class="hero-note" aria-label="Generate dengan akun Puter">
+          <h2>Generate di halaman ini</h2>
+          <ul class="check-list">
+            <li>
+              <svg class="yes" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>
+              <span>Gambar ganti kostum dibuat di sini<small>Model Nano Banana lewat Puter, sekitar $0,03 per gambar.</small></span>
+            </li>
+            <li>
+              <svg class="yes" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>
+              <span>Video motion control dibuat di sini<small>Durasi tidak dibatasi 10 detik: video panjang otomatis dipotong per potongan, digenerate, lalu disambung jadi satu dengan musik aslinya. Hasil bisa langsung diunduh.</small></span>
+            </li>
+            <li>
+              <svg class="no" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/></svg>
+              <span>Memakai akun Puter kamu sendiri<small>Pertama kali generate, kamu diminta masuk akun Puter. Pemakaian tercatat ke akun itu — bukan ke pemilik halaman ini.</small></span>
+            </li>
+          </ul>
+          <div class="auth-row">
+            <span class="auth-status" id="auth-status">Memeriksa akun Puter…</span>
+            <button type="button" class="ghost" id="auth-btn" style="min-height:40px;padding:8px 15px;font-size:13px">Masuk akun Puter</button>
+          </div>
+        </aside>
+      </header>
+
+      <nav class="rail" aria-label="Tahapan Motion Control">
+        <div class="rail-step active" id="rail-step-1">
+          <div class="rail-num" id="rail-num-1">1</div>
+          <div><strong>Buat Gambar</strong><span>ganti kostum</span></div>
+        </div>
+        <div class="rail-line" id="rail-line" aria-hidden="true"></div>
+        <div class="rail-step locked" id="rail-step-2">
+          <div class="rail-num" id="rail-num-2">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/></svg>
+          </div>
+          <div><strong>Buat Video</strong><span id="rail-sub-2">terkunci</span></div>
+        </div>
+      </nav>
+
+      <!-- ============ TAHAP 1 ============ -->
+      <section class="card" id="stage-1" aria-labelledby="stage-1-title">
+        <div class="card-head">
+          <h2 id="stage-1-title">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 4 7l2 4 2-1v10h8V10l2 1 2-4-5-3a3 3 0 0 1-6 0z"/></svg>
+            Tahap 1 — Gambar ganti kostum
+          </h2>
+          <span class="status-pill gold" id="stage-1-pill">Siap atur gambar</span>
+        </div>
+        <p class="card-sub">
+          Wajah dan tubuh dikunci sama persis dengan gambar 1. Kostumnya bisa ditulis
+          atau mengikuti gambar kostum (gambar 2), lalu latar dan full body dipilih di bawah.
+          Tekan <strong>Buat Gambar</strong> untuk generate, periksa hasilnya, lalu setujui.
+        </p>
+
+        <div class="frames three">
+          <div>
+            <p class="frame-label">Gambar 1 · Referensi karakter</p>
+            <button type="button" class="slot" id="char-slot" aria-label="Pilih gambar karakter">
+              <span class="empty" id="char-empty">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 3 3 3-3 5 5"/><circle cx="9" cy="9" r="1.6"/></svg>
+                <strong>Ketuk untuk pilih gambar</strong>
+                <span>Karakter utuh, wajah terlihat jelas</span>
+              </span>
+            </button>
+            <input class="hidden-input" id="char-input" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Pilih file gambar karakter" />
+            <p class="file-meta" id="char-meta" hidden></p>
+          </div>
+
+          <div>
+            <p class="frame-label">Gambar 2 · Kostum (boleh kosong)</p>
+            <button type="button" class="slot" id="costume-slot" aria-label="Pilih gambar kostum">
+              <span class="empty" id="costume-empty">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 4 7l2 4 2-1v10h8V10l2 1 2-4-5-3a3 3 0 0 1-6 0z"/></svg>
+                <strong>Ketuk untuk pilih gambar kostum</strong>
+                <span>Kostum hasil mengikuti gambar ini. Kosongkan bila kostum ditulis saja.</span>
+              </span>
+            </button>
+            <input class="hidden-input" id="costume-input" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Pilih file gambar kostum" />
+            <p class="file-meta" id="costume-meta" hidden></p>
+            <button type="button" class="mini-btn" id="costume-remove" hidden>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4h5v3m-7 0 1 13h7l1-13"/></svg>
+              Hapus gambar kostum
+            </button>
+          </div>
+
+          <div>
+            <p class="frame-label">Hasil ganti kostum</p>
+            <div class="slot" id="result-slot" aria-label="Hasil gambar ganti kostum">
+              <span class="empty" id="result-empty">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>
+                <strong>Hasil muncul di sini</strong>
+                <span>Setelah generate, periksa wajah, tubuh, dan kostumnya. Belum pas, buat ulang. Pas, tekan Setujui.</span>
+              </span>
+            </div>
+            <p class="file-meta" id="result-meta" hidden></p>
+            <button type="button" class="mini-btn" id="download-image-btn" hidden>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4-4m-4 4-4-4M4 20h16"/></svg>
+              Unduh gambar hasil
+            </button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="costume-prompt" id="costume-prompt-label">Kostum baru (tulis, atau pilih gambar kostum di atas)</label>
+          <textarea id="costume-prompt" rows="2" maxlength="500" placeholder="Mis. kostum penari tradisional Jawa lengkap dengan sanggul dan selendang"></textarea>
+          <div class="chips" id="preset-chips" aria-label="Contoh kostum"></div>
+        </div>
+
+        <div class="options-grid">
+          <div class="field" style="margin-top:0">
+            <span class="field-label">Latar hasil</span>
+            <div class="segmented" role="group" aria-label="Pilihan latar hasil">
+              <button type="button" data-bg="referensi" aria-pressed="true">Latar gambar 1</button>
+              <button type="button" data-bg="gambar2" aria-pressed="false" disabled>Latar gambar 2</button>
+              <button type="button" data-bg="teks" aria-pressed="false">Latar tulis sendiri</button>
+            </div>
+            <p class="hint" id="bg-hint">Latar gambar 2 aktif setelah gambar kostum dipilih.</p>
+            <div id="bg-text-wrap" hidden style="margin-top:10px">
+              <input type="text" id="bg-prompt" maxlength="300" placeholder="Mis. panggung wayang malam hari, lampu hangat" aria-label="Tulis latar hasil" />
+            </div>
+          </div>
+
+          <div class="field" style="margin-top:0">
+            <span class="field-label">Full body</span>
+            <button type="button" class="switch-row" id="fullbody-switch" role="switch" aria-checked="true" aria-label="Full body, seluruh badan kepala sampai kaki">
+              <span>
+                <strong>Seluruh badan terlihat</strong>
+                <span>Kepala sampai kaki utuh — penting supaya gerakan video leluasa.</span>
+              </span>
+              <span class="switch-track" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="error" id="stage-1-error" role="alert">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.5 20h19zM12 10v4.5m0 2.5v.5"/></svg>
+          <span id="stage-1-error-text"></span>
+        </div>
+
+        <div class="notice" id="generate-notice" role="status">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>
+          <span>
+            <strong id="generate-notice-title"></strong>
+            <span id="generate-notice-text"></span>
+          </span>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="primary" id="make-image-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>
+            <span id="make-image-label">Buat Gambar</span>
+          </button>
+          <button type="button" class="primary" id="approve-btn" hidden style="background:var(--ok);border-color:var(--ok);color:#fff">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>
+            Setujui gambar ini
+          </button>
+          <button type="button" class="ghost" id="use-asis-btn">Pakai gambar apa adanya</button>
+          <button type="button" class="ghost" id="reset-btn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 3v5h-5"/></svg>
+            Ulangi dari awal
+          </button>
+        </div>
+        <p class="hint">
+          Tidak mau ganti kostum? Pilih gambar karakter, lalu tekan
+          <strong>Pakai gambar apa adanya</strong> untuk langsung membuka Tahap 2.
+        </p>
+      </section>
+
+      <!-- ============ TAHAP 2 ============ -->
+      <section class="card locked-card" id="stage-2" aria-labelledby="stage-2-title">
+        <div class="card-head">
+          <h2 id="stage-2-title">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM4 9.5h16M4 14.5h16M8.5 5v14M15.5 5v14"/></svg>
+            Tahap 2 — Video motion control
+          </h2>
+          <span class="status-pill" id="stage-2-pill">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/></svg>
+            Terkunci
+          </span>
+        </div>
+        <p class="card-sub" id="stage-2-sub">
+          Selesaikan dan setujui gambar di Tahap 1 dulu. Setelah disetujui, tahap ini terbuka:
+          pilih video referensi, lalu karakter bergerak mengikuti gerakan dan musiknya.
+        </p>
+
+        <div id="stage-2-body" hidden>
+          <div class="frames two">
+            <div>
+              <p class="frame-label">Video referensi gerakan</p>
+              <button type="button" class="slot video-slot" id="video-slot" aria-label="Pilih video referensi gerakan">
+                <span class="empty" id="video-empty">
+                  <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM4 9.5h16M4 14.5h16M8.5 5v14M15.5 5v14"/></svg>
+                  <strong>Ketuk untuk pilih video</strong>
+                  <span>Klip gerakan + musik, durasi berapa pun — yang panjang otomatis dipotong, digenerate per potongan, lalu disambung</span>
+                </span>
+              </button>
+              <input class="hidden-input" id="video-input" type="file" accept="video/mp4,video/quicktime,video/webm" aria-label="Pilih file video referensi" />
+              <p class="file-meta" id="video-meta" hidden style="text-align:center"></p>
+              <div style="display:flex;justify-content:center">
+                <button type="button" class="mini-btn" id="video-change" hidden>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5m0 0 4 4m-4-4L8 9M4 20h16"/></svg>
+                  Ganti video referensi
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <p class="frame-label">Hasil motion control</p>
+              <div class="slot video-slot filled" id="video-result-slot" aria-label="Hasil video motion control">
+                <span class="empty">
+                  <svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+                  <strong>Video hasil muncul di sini</strong>
+                  <span>Generate video bisa makan waktu beberapa menit. Jangan tutup halaman ini selama proses berjalan.</span>
+                </span>
+              </div>
+              <p class="file-meta" id="video-result-meta" hidden style="text-align:center"></p>
+              <div style="display:flex;justify-content:center">
+                <button type="button" class="mini-btn" id="download-video-btn" hidden>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4-4m-4 4-4-4M4 20h16"/></svg>
+                  Unduh video hasil
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="plan-box" id="long-plan" hidden>
+            <strong id="long-plan-title"></strong>
+            <span id="long-plan-text"></span>
+          </div>
+
+          <div class="field">
+            <span class="field-label">Mode video</span>
+            <div class="segmented" role="group" aria-label="Mode pembuatan video">
+              <button type="button" data-vmode="gerakan" aria-pressed="true">Ikuti gerakan video referensi</button>
+              <button type="button" data-vmode="karakter" aria-pressed="false">Karakter persis dari gambar</button>
+            </div>
+            <p class="hint" id="vmode-hint"></p>
+          </div>
+
+          <div class="field">
+            <label for="motion-notes">Catatan gerakan (boleh kosong)</label>
+            <textarea id="motion-notes" rows="2" maxlength="500" placeholder="Mis. latar tetap seperti video referensi, ekspresi ceria, jangan ubah kostum"></textarea>
+          </div>
+
+          <div class="error" id="stage-2-error" role="alert">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.5 20h19zM12 10v4.5m0 2.5v.5"/></svg>
+            <span id="stage-2-error-text"></span>
+          </div>
+
+          <div class="notice" id="video-notice" role="status">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+            <span>
+              <strong id="video-notice-title"></strong>
+              <span id="video-notice-text"></span>
+            </span>
+          </div>
+
+          <div class="progress-panel" id="long-progress" hidden>
+            <div class="progress-head">
+              <span id="long-progress-title" style="font-size:14px;font-weight:800;color:var(--text)">Menyiapkan…</span>
+              <span id="long-progress-count"></span>
+            </div>
+            <div class="progress-track" role="progressbar" aria-label="Kemajuan generate potongan video" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="long-progress-bar">
+              <div class="progress-fill" id="long-progress-fill"></div>
+            </div>
+            <ul class="segment-list" id="segment-list"></ul>
+          </div>
+
+          <div class="actions">
+            <button type="button" class="primary" id="make-video-btn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+              <span id="make-video-label">Buat Video</span>
+            </button>
+            <button type="button" class="primary" id="resume-video-btn" hidden>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+              <span id="resume-video-label">Lanjutkan potongan yang belum jadi</span>
+            </button>
+            <button type="button" class="ghost" id="cancel-video-btn" hidden>Berhenti setelah potongan ini</button>
+            <button type="button" class="ghost" id="back-to-image-btn">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 3v5h-5"/></svg>
+              Ganti gambar lagi
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ RINGKASAN ============ -->
+      <section class="card" aria-labelledby="summary-title">
+        <div class="card-head">
+          <h2 id="summary-title">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/></svg>
+            Ringkasan pilihanmu
+          </h2>
+          <span class="copy-feedback" id="copy-feedback" role="status"></span>
+        </div>
+        <div class="summary-box">
+          <dl class="summary-grid" style="margin:0">
+            <div class="summary-item"><dt>Gambar karakter</dt><dd id="sum-char">Belum dipilih</dd></div>
+            <div class="summary-item"><dt>Kostum</dt><dd id="sum-costume">Belum ditentukan</dd></div>
+            <div class="summary-item"><dt>Latar hasil</dt><dd id="sum-bg">Latar gambar 1</dd></div>
+            <div class="summary-item"><dt>Full body</dt><dd id="sum-fullbody">Ya — kepala sampai kaki</dd></div>
+            <div class="summary-item"><dt>Status gambar</dt><dd id="sum-status">Belum disetujui</dd></div>
+            <div class="summary-item"><dt>Video referensi</dt><dd id="sum-video">Belum dipilih</dd></div>
+            <div class="summary-item"><dt>Mode video</dt><dd id="sum-mode">Ikuti gerakan video referensi</dd></div>
+            <div class="summary-item"><dt>Durasi &amp; potongan</dt><dd id="sum-plan">—</dd></div>
+            <div class="summary-item"><dt>Catatan gerakan</dt><dd id="sum-notes">—</dd></div>
+          </dl>
+        </div>
+        <div class="actions">
+          <button type="button" class="ghost" id="copy-btn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></svg>
+            Salin ringkasan
+          </button>
+        </div>
+      </section>
+
+      <!-- ============ CARA KERJA ============ -->
+      <section class="card" aria-labelledby="how-title">
+        <h2 id="how-title">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+          Cara kerjanya
+        </h2>
+        <div class="steps">
+          <div class="step">
+            <div class="n">1</div>
+            <h3>Buat gambar dulu</h3>
+            <p>Unggah gambar karakter, tentukan kostum baru lewat tulisan atau gambar kostum (gambar 2), pilih latar dan full body, lalu tekan Buat Gambar. Wajah dan tubuh tetap sama seperti referensi.</p>
+          </div>
+          <div class="step">
+            <div class="n">2</div>
+            <h3>Periksa, lalu setujui</h3>
+            <p>Hasil gambar diperiksa dulu. Belum pas, buat ulang. Video tidak bisa dibuat sebelum gambar disetujui — supaya gerakan menempel pada karakter yang benar.</p>
+          </div>
+          <div class="step">
+            <div class="n">3</div>
+            <h3>Terus buat video</h3>
+            <p>Unggah video referensi berapa pun durasinya dan pilih mode: mengikuti gerakan video itu, atau karakter persis dari gambar yang disetujui. Video yang lebih panjang dari batas sekali generate otomatis dipotong per potongan, digenerate berurutan dengan karakter yang sama, lalu disambung jadi satu dengan musik asli utuh. Hasilnya bisa diputar dan diunduh.</p>
+          </div>
+        </div>
+      </section>
+
+      <footer>
+        Generate berjalan lewat Puter dengan akun Puter kamu sendiri: gambar dan video yang
+        kamu pilih hanya dikirim ke Puter saat kamu menekan tombol Buat Gambar / Buat Video,
+        dan pemakaiannya tercatat ke akun itu. Halaman ini sendiri tidak menyimpan proyek —
+        unduh gambar dan video hasilmu sebelum menutup halaman. Simpan link halaman ini
+        (misalnya link GitHub Pages-nya) sebagai bookmark atau Tambahkan ke Layar Utama
+        di Chrome supaya gampang dipanggil lagi.
+      </footer>
+    </main>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var PRESETS = [
+          "Kostum penari tradisional Jawa lengkap",
+          "Jas formal hitam + dasi merah",
+          "Seragam sekolah SMA",
+          "Kostum superhero merah-biru",
+          "Baju koko putih + sarung batik + peci",
+          "Gaun pesta elegan",
+          "Jaket kulit + celana jeans",
+          "Kostum wayang orang"
+        ];
+        var MODE_HINTS = {
+          gerakan: "Gerakan, timing, kamera, dan suasana video referensi dipertahankan, pemerannya diganti karakter berkostum dari Tahap 1. Wajah persis dari gambar tidak bisa dikirim di mode ini, jadi tulis kostumnya di Tahap 1 dan tambahkan ciri karakter di catatan bila perlu. Sekali generate model menerima maksimal 10 detik, jadi video yang lebih panjang otomatis dipotong per 10 detik, digenerate berurutan, lalu disambung dengan musik asli utuh. Puter menahan estimasi kredit sekitar $3,63 per potongan di awal; tagihan akhir sesuai pemakaian model.",
+          karakter: "Karakter dari gambar yang disetujui dianimasikan persis seperti gambarnya, bergerak mengikuti catatan gerakan di bawah. Gerakan video referensi tidak disalin persis di mode ini — video referensi menentukan durasi hasil. Sekali generate maksimal 15 detik, jadi video yang lebih panjang otomatis dipotong per 15 detik, digenerate berurutan dari gambar yang sama, lalu disambung dengan musik asli video referensi ditempel utuh."
+        };
+
+        var state = {
+          charName: "", charUrl: "", charFile: null,
+          costumeName: "", costumeUrl: "", costumeFile: null,
+          videoName: "", videoUrl: "", videoFile: null, videoInfo: "", videoDuration: 0,
+          bgMode: "referensi",
+          fullBody: true,
+          approved: false,
+          approvedKind: "",
+          resultSrc: "",
+          resultBlob: null,
+          videoResultSrc: "",
+          videoMode: "gerakan",
+          busyImage: false,
+          busyVideo: false,
+          longJob: null,
+          cancelLong: false
+        };
+
+        function $(id) { return document.getElementById(id); }
+        var charSlot = $("char-slot"), charInput = $("char-input"), charMeta = $("char-meta");
+        var costumeSlot = $("costume-slot"), costumeInput = $("costume-input"),
+            costumeMeta = $("costume-meta"), costumeRemove = $("costume-remove");
+        var resultSlot = $("result-slot"), resultMeta = $("result-meta"),
+            downloadImageBtn = $("download-image-btn"), approveBtn = $("approve-btn");
+        var costumePrompt = $("costume-prompt"), costumeLabel = $("costume-prompt-label");
+        var bgHint = $("bg-hint"), bgTextWrap = $("bg-text-wrap"), bgPrompt = $("bg-prompt");
+        var fullbodySwitch = $("fullbody-switch");
+        var stage1Error = $("stage-1-error"), stage1ErrorText = $("stage-1-error-text");
+        var generateNotice = $("generate-notice"),
+            generateNoticeTitle = $("generate-notice-title"),
+            generateNoticeText = $("generate-notice-text");
+        var makeImageBtn = $("make-image-btn"), makeImageLabel = $("make-image-label");
+        var stage2 = $("stage-2"), stage2Body = $("stage-2-body"), stage2Sub = $("stage-2-sub"),
+            stage2Pill = $("stage-2-pill");
+        var videoSlot = $("video-slot"), videoInput = $("video-input"),
+            videoMeta = $("video-meta"), videoChange = $("video-change");
+        var videoResultSlot = $("video-result-slot"), videoResultMeta = $("video-result-meta"),
+            downloadVideoBtn = $("download-video-btn");
+        var motionNotes = $("motion-notes"), vmodeHint = $("vmode-hint");
+        var stage2Error = $("stage-2-error"), stage2ErrorText = $("stage-2-error-text");
+        var videoNotice = $("video-notice"),
+            videoNoticeTitle = $("video-notice-title"),
+            videoNoticeText = $("video-notice-text");
+        var makeVideoBtn = $("make-video-btn"), makeVideoLabel = $("make-video-label");
+        var longPlan = $("long-plan"), longPlanTitle = $("long-plan-title"), longPlanText = $("long-plan-text");
+        var longProgress = $("long-progress"), longProgressTitle = $("long-progress-title"),
+            longProgressCount = $("long-progress-count"), longProgressBar = $("long-progress-bar"),
+            longProgressFill = $("long-progress-fill"), segmentList = $("segment-list");
+        var resumeVideoBtn = $("resume-video-btn"), resumeVideoLabel = $("resume-video-label"),
+            cancelVideoBtn = $("cancel-video-btn");
+        var authStatus = $("auth-status"), authBtn = $("auth-btn");
+
+        var ICON_CHECK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>';
+        var ICON_LOCK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/></svg>';
+        var ICON_SWAP = '<span class="swap"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5m0 0 4 4m-4-4L8 9M4 20h16"/></svg>Ganti</span>';
+        var RESULT_EMPTY_HTML =
+          '<span class="empty" id="result-empty">' +
+          '<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>' +
+          "<strong>Hasil muncul di sini</strong>" +
+          "<span>Setelah generate, periksa wajah, tubuh, dan kostumnya. Belum pas, buat ulang. Pas, tekan Setujui.</span></span>";
+        var VIDEO_RESULT_EMPTY_HTML =
+          '<span class="empty">' +
+          '<svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>' +
+          "<strong>Video hasil muncul di sini</strong>" +
+          "<span>Generate video bisa makan waktu beberapa menit. Jangan tutup halaman ini selama proses berjalan.</span></span>";
+
+        function formatBytes(n) {
+          if (n < 1024 * 1024) return Math.max(1, Math.round(n / 1024)) + " KB";
+          return (n / (1024 * 1024)).toFixed(1).replace(".", ",") + " MB";
+        }
+        function formatElapsed(sec) {
+          var m = Math.floor(sec / 60), s = sec % 60;
+          return m + ":" + (s < 10 ? "0" : "") + s;
+        }
+        function showError(box, textEl, msg) {
+          textEl.textContent = msg;
+          box.classList.add("show");
+          box.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+        function hideError(box) { box.classList.remove("show"); }
+        function showNotice(box, titleEl, textEl, title, text) {
+          titleEl.textContent = title;
+          textEl.textContent = text;
+          box.classList.add("show");
+        }
+
+
+        /* ---------- mode durasi panjang otomatis ---------- */
+        function formatDuration(sec) {
+          sec = Math.max(0, Math.round(sec));
+          var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), ss = sec % 60;
+          var mm = h > 0 && m < 10 ? "0" + m : String(m);
+          return (h > 0 ? h + ":" : "") + mm + ":" + (ss < 10 ? "0" : "") + ss;
+        }
+        function formatSecondsID(sec) {
+          return (Math.round(sec * 10) / 10).toFixed(1).replace(".", ",").replace(",0", "");
+        }
+        function chunkLimit() { return state.videoMode === "gerakan" ? 10 : 15; }
+        function currentPlan() {
+          if (!state.videoFile) return null;
+          var limit = chunkLimit(), dur = state.videoDuration;
+          var oversize = state.videoMode === "gerakan" && state.videoFile.size > 32 * 1024 * 1024;
+          if (!dur) return { unknown: true, limit: limit, oversize: oversize };
+          if (dur <= limit + 0.5 && !oversize) {
+            return { segments: 1, segLen: dur, duration: dur, limit: limit, long: false, oversize: false };
+          }
+          var n = Math.max(1, Math.ceil(dur / limit));
+          return { segments: n, segLen: dur / n, duration: dur, limit: limit, long: n > 1, oversize: oversize };
+        }
+        function planSummaryText() {
+          var plan = currentPlan();
+          if (!plan) return "—";
+          if (plan.unknown) return "Durasi belum terbaca";
+          if (!plan.long && !plan.oversize) return "±" + formatDuration(plan.duration) + " · sekali generate";
+          if (!plan.long && plan.oversize) return "±" + formatDuration(plan.duration) + " · dikecilkan otomatis, sekali generate";
+          return "±" + formatDuration(plan.duration) + " · " + plan.segments + " potongan otomatis";
+        }
+        function refreshMakeVideoLabel() {
+          if (state.busyVideo) return;
+          var plan = currentPlan();
+          if (plan && plan.long) {
+            makeVideoLabel.textContent = "Buat Video Panjang (" + plan.segments + " potongan)";
+          } else {
+            makeVideoLabel.textContent = state.videoResultSrc ? "Buat Ulang Video" : "Buat Video";
+          }
+        }
+        function updateLongPlan() {
+          var plan = currentPlan();
+          if (!plan || (!plan.long && !plan.oversize && !plan.unknown)) {
+            longPlan.hidden = true;
+          } else {
+            longPlan.hidden = false;
+            if (plan.unknown) {
+              longPlanTitle.textContent = "Durasi video belum terbaca";
+              longPlanText.textContent = "Tunggu sebentar sampai durasinya terbaca, atau langsung tekan Buat Video — durasinya diperiksa lagi sebelum generate.";
+            } else if (!plan.long && plan.oversize) {
+              longPlanTitle.textContent = "Video besar, dikecilkan otomatis";
+              longPlanText.textContent = "Ukuran video referensi di atas 32 MB, jadi halaman ini mengecilkannya dulu di browser sebelum dikirim ke model. Tidak perlu memotong atau mengompres sendiri.";
+            } else {
+              longPlanTitle.textContent = "Mode durasi panjang otomatis: " + plan.segments + " potongan";
+              var text = "Durasi ±" + formatDuration(plan.duration) + " melebihi batas sekali generate (" +
+                plan.limit + " detik), jadi aplikasi memotongnya sendiri jadi " + plan.segments +
+                " potongan ±" + formatSecondsID(plan.segLen) + " detik, menggenerate tiap potongan berurutan " +
+                "dengan karakter yang sama, lalu menyambungnya jadi satu video dengan musik asli ditempel utuh " +
+                "dari awal sampai akhir. Makin panjang video, makin lama menunggu";
+              if (state.videoMode === "gerakan") {
+                var hold = (plan.segments * 3.63).toFixed(2).replace(".", ",");
+                text += " dan makin besar pemakaian akun Puter: perkiraan tahan kredit ±$" + hold +
+                  " (" + plan.segments + " × $3,63), tagihan akhir sesuai pemakaian model";
+              } else {
+                text += " dan makin besar pemakaian akun Puter (" + plan.segments + " kali generate)";
+              }
+              text += ". Sambungan antar-potongan adalah titik paling rawan wajah/kostum sedikit bergeser — " +
+                "karakter yang sama dijangkarkan ulang di tiap potongan untuk menjaganya. " +
+                "Jangan tutup halaman ini selama proses berjalan; potongan yang sudah jadi bisa diunduh satu-satu " +
+                "dan proses bisa dilanjutkan dari potongan yang belum jadi bila berhenti di tengah.";
+              if (plan.duration > 600) {
+                text += " Video ini sangat panjang (di atas 10 menit): prosesnya bisa lama sekali dan memakai banyak memori browser.";
+              }
+              longPlanText.textContent = text;
+            }
+          }
+          refreshMakeVideoLabel();
+          updateSummary();
+        }
+        function clearLongJob() {
+          state.longJob = null;
+          state.cancelLong = false;
+          longProgress.hidden = true;
+          segmentList.innerHTML = "";
+          resumeVideoBtn.hidden = true;
+          cancelVideoBtn.hidden = true;
+        }
+        var SEG_STATUS = {
+          waiting: "Menunggu",
+          cutting: "Memotong…",
+          generating: "Sedang generate…",
+          done: "Jadi",
+          failed: "Gagal"
+        };
+        function renderSegments() {
+          var job = state.longJob;
+          if (!job) { segmentList.innerHTML = ""; return; }
+          segmentList.innerHTML = "";
+          job.segments.forEach(function (seg, i) {
+            var li = document.createElement("li");
+            li.className = seg.status === "done" ? "done" : seg.status === "failed" ? "failed"
+              : (seg.status === "cutting" || seg.status === "generating") ? "working" : "";
+            var name = document.createElement("span");
+            name.className = "seg-name";
+            name.textContent = "Potongan " + (i + 1) + " dari " + job.segments.length;
+            var range = document.createElement("span");
+            range.className = "seg-range";
+            range.textContent = formatDuration(seg.start) + "–" + formatDuration(seg.start + seg.len);
+            var status = document.createElement("span");
+            status.className = "seg-status";
+            status.textContent = SEG_STATUS[seg.status] || seg.status;
+            li.appendChild(name);
+            li.appendChild(range);
+            li.appendChild(status);
+            if (seg.src) {
+              var dl = document.createElement("button");
+              dl.type = "button";
+              dl.className = "seg-dl";
+              dl.textContent = "Unduh potongan";
+              dl.setAttribute("data-seg", String(i));
+              li.appendChild(dl);
+            }
+            segmentList.appendChild(li);
+          });
+        }
+        segmentList.addEventListener("click", function (ev) {
+          var btn = ev.target.closest ? ev.target.closest("[data-seg]") : null;
+          if (!btn || !state.longJob) return;
+          var seg = state.longJob.segments[Number(btn.getAttribute("data-seg"))];
+          if (seg && seg.src) {
+            downloadSrc(seg.src, "motion-control-potongan-" + (Number(btn.getAttribute("data-seg")) + 1) + ".mp4");
+          }
+        });
+        function setLongProgress(title, pctOverride) {
+          var job = state.longJob;
+          longProgress.hidden = false;
+          if (title) longProgressTitle.textContent = title;
+          if (!job) return;
+          var done = job.segments.filter(function (seg) { return seg.status === "done"; }).length;
+          longProgressCount.textContent = done + " dari " + job.segments.length + " potongan jadi";
+          var pct = typeof pctOverride === "number" ? pctOverride
+            : Math.round((done / job.segments.length) * 100);
+          longProgressFill.style.width = pct + "%";
+          longProgressBar.setAttribute("aria-valuenow", String(pct));
+          renderSegments();
+        }
+
+        /* ---------- Puter ---------- */
+        function puterReady() {
+          return typeof window.puter !== "undefined" && window.puter && window.puter.ai;
+        }
+        function refreshAuth() {
+          if (!puterReady()) {
+            authStatus.innerHTML = "<strong>Puter belum termuat.</strong> Periksa koneksi internet, lalu muat ulang halaman ini.";
+            authBtn.disabled = true;
+            return Promise.resolve();
+          }
+          authBtn.disabled = false;
+          var signedIn = false;
+          try { signedIn = !!window.puter.auth.isSignedIn(); } catch (e) { signedIn = false; }
+          if (!signedIn) {
+            authStatus.innerHTML = "Belum masuk akun Puter. Masuk sekali, lalu generate langsung jalan dari halaman ini.";
+            authBtn.textContent = "Masuk akun Puter";
+            return Promise.resolve();
+          }
+          authBtn.textContent = "Keluar";
+          return window.puter.auth.getUser().then(function (user) {
+            var name = user && user.username ? user.username : "";
+            authStatus.innerHTML = name
+              ? "Masuk sebagai <strong>" + name.replace(/[<>&"]/g, "") + "</strong>. Generate tercatat ke akun Puter ini."
+              : "Sudah masuk akun Puter. Generate tercatat ke akun itu.";
+          }).catch(function () {
+            authStatus.textContent = "Sudah masuk akun Puter. Generate tercatat ke akun itu.";
+          });
+        }
+        authBtn.addEventListener("click", function () {
+          if (!puterReady()) return;
+          var signedIn = false;
+          try { signedIn = !!window.puter.auth.isSignedIn(); } catch (e) { signedIn = false; }
+          authBtn.disabled = true;
+          var p = signedIn ? window.puter.auth.signOut() : window.puter.auth.signIn();
+          Promise.resolve(p).then(refreshAuth).catch(function () {
+            authStatus.textContent = "Masuk akun Puter dibatalkan atau gagal. Coba lagi saat siap generate.";
+          }).then(function () { authBtn.disabled = false; });
+        });
+        function ensureSignedIn() {
+          if (!puterReady()) {
+            return Promise.reject({ message: "Puter gagal dimuat. Periksa koneksi internet, lalu muat ulang halaman ini dan coba lagi." });
+          }
+          var signedIn = false;
+          try { signedIn = !!window.puter.auth.isSignedIn(); } catch (e) { signedIn = false; }
+          if (signedIn) return Promise.resolve();
+          return Promise.resolve(window.puter.auth.signIn()).then(function () { return refreshAuth(); });
+        }
+        function friendlyError(err, kind) {
+          var code = err && err.code ? String(err.code) : "";
+          var errorCode = err && err.errorCode ? String(err.errorCode) : "";
+          var msg = err && err.message ? String(err.message) : "";
+          if (code === "insufficient_funds") {
+            return "Kredit/saldo akun Puter kamu tidak cukup untuk generate ini. Isi atau naikkan paket di akun Puter kamu, lalu coba lagi. (" + msg + ")";
+          }
+          if (errorCode === "moderation_flagged") {
+            return "Model menolak permintaan ini karena filter konten. Ubah tulisan kostum/catatan atau ganti gambar/video referensinya, lalu coba lagi.";
+          }
+          if (code === "input_too_large") {
+            return "File yang dikirim terlalu besar untuk model ini. Untuk gambar, kecilkan ukurannya lalu coba lagi; untuk video, potongan otomatisnya tetap ditolak — coba video referensi dengan resolusi lebih kecil. (" + msg + ")";
+          }
+          if (code === "upstream_timeout") {
+            return "Model terlalu lama merespons dan prosesnya dihentikan. Coba lagi — untuk video, klip yang lebih pendek biasanya lebih cepat.";
+          }
+          if (/cancel|closed|popup/i.test(msg)) {
+            return "Masuk akun Puter dibatalkan. Tekan tombol generate lagi dan selesaikan masuk akun Puter-nya.";
+          }
+          if (msg) return "Generate " + kind + " gagal: " + msg;
+          return "Generate " + kind + " gagal tanpa pesan dari Puter. Periksa koneksi, lalu coba lagi.";
+        }
+        function downloadSrc(src, filename) {
+          if (!src) return;
+          fetch(src).then(function (r) {
+            if (!r.ok) throw new Error("fetch failed");
+            return r.blob();
+          }).then(function (blob) {
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement("a");
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+          }).catch(function () {
+            window.open(src, "_blank");
+          });
+        }
+
+        /* ---------- preset kostum ---------- */
+        var chipsWrap = $("preset-chips");
+        PRESETS.forEach(function (preset) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "chip";
+          b.textContent = preset;
+          b.setAttribute("aria-pressed", "false");
+          b.addEventListener("click", function () {
+            costumePrompt.value = preset;
+            syncChips();
+            updateSummary();
+            hideError(stage1Error);
+          });
+          chipsWrap.appendChild(b);
+        });
+        function syncChips() {
+          var chips = chipsWrap.children;
+          for (var i = 0; i < chips.length; i++) {
+            chips[i].setAttribute("aria-pressed", chips[i].textContent === costumePrompt.value.trim() ? "true" : "false");
+          }
+        }
+        costumePrompt.addEventListener("input", function () { syncChips(); updateSummary(); });
+
+        /* ---------- slot gambar ---------- */
+        function fillImageSlot(slot, url, alt) {
+          slot.classList.add("filled");
+          slot.innerHTML = "";
+          var img = document.createElement("img");
+          img.src = url;
+          img.alt = alt;
+          slot.appendChild(img);
+          var swap = document.createElement("span");
+          swap.innerHTML = ICON_SWAP;
+          slot.appendChild(swap.firstChild);
+        }
+        function emptyImageSlot(slot, emptyId) {
+          slot.classList.remove("filled");
+          slot.innerHTML = "";
+          var empty = document.createElement("span");
+          empty.className = "empty";
+          empty.id = emptyId;
+          slot.appendChild(empty);
+          return empty;
+        }
+        function clearGeneratedImage() {
+          state.resultSrc = "";
+          state.resultBlob = null;
+          downloadImageBtn.hidden = true;
+          approveBtn.hidden = true;
+          makeImageLabel.textContent = "Buat Gambar";
+          resultSlot.classList.remove("filled");
+          resultSlot.innerHTML = RESULT_EMPTY_HTML;
+          resultMeta.hidden = true;
+        }
+
+        charSlot.addEventListener("click", function () { if (!state.busyImage) charInput.click(); });
+        charInput.addEventListener("change", function () {
+          var file = charInput.files && charInput.files[0];
+          charInput.value = "";
+          if (!file) return;
+          if (file.type.indexOf("image/") !== 0) {
+            showError(stage1Error, stage1ErrorText, "File itu bukan gambar. Pilih gambar karakter (JPG/PNG/WebP).");
+            return;
+          }
+          hideError(stage1Error);
+          if (state.charUrl) URL.revokeObjectURL(state.charUrl);
+          state.charUrl = URL.createObjectURL(file);
+          state.charName = file.name;
+          state.charFile = file;
+          fillImageSlot(charSlot, state.charUrl, "Gambar karakter yang dipilih");
+          charMeta.hidden = false;
+          charMeta.textContent = file.name + " · " + formatBytes(file.size) + " — ketuk gambar untuk ganti";
+          clearGeneratedImage();
+          if (state.approved) setApproved(false);
+          updateSummary();
+        });
+
+        costumeSlot.addEventListener("click", function () { if (!state.busyImage) costumeInput.click(); });
+        costumeInput.addEventListener("change", function () {
+          var file = costumeInput.files && costumeInput.files[0];
+          costumeInput.value = "";
+          if (!file) return;
+          if (file.type.indexOf("image/") !== 0) {
+            showError(stage1Error, stage1ErrorText, "File itu bukan gambar. Pilih gambar kostum (JPG/PNG/WebP).");
+            return;
+          }
+          hideError(stage1Error);
+          if (state.costumeUrl) URL.revokeObjectURL(state.costumeUrl);
+          state.costumeUrl = URL.createObjectURL(file);
+          state.costumeName = file.name;
+          state.costumeFile = file;
+          fillImageSlot(costumeSlot, state.costumeUrl, "Gambar kostum (gambar 2)");
+          costumeMeta.hidden = false;
+          costumeMeta.textContent = file.name + " · " + formatBytes(file.size) + " — ketuk gambar untuk ganti";
+          costumeRemove.hidden = false;
+          costumeLabel.textContent = "Catatan kostum (boleh kosong — kostum mengikuti gambar 2)";
+          costumePrompt.placeholder = "Mis. selendangnya warna emas, tambahkan sanggul";
+          syncBgButtons();
+          updateSummary();
+        });
+
+        costumeRemove.addEventListener("click", function () {
+          if (state.costumeUrl) URL.revokeObjectURL(state.costumeUrl);
+          state.costumeUrl = "";
+          state.costumeName = "";
+          state.costumeFile = null;
+          var empty = emptyImageSlot(costumeSlot, "costume-empty");
+          empty.innerHTML =
+            '<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 4 7l2 4 2-1v10h8V10l2 1 2-4-5-3a3 3 0 0 1-6 0z"/></svg>' +
+            "<strong>Ketuk untuk pilih gambar kostum</strong>" +
+            "<span>Kostum hasil mengikuti gambar ini. Kosongkan bila kostum ditulis saja.</span>";
+          costumeMeta.hidden = true;
+          costumeRemove.hidden = true;
+          costumeLabel.textContent = "Kostum baru (tulis, atau pilih gambar kostum di atas)";
+          costumePrompt.placeholder = "Mis. kostum penari tradisional Jawa lengkap dengan sanggul dan selendang";
+          if (state.bgMode === "gambar2") setBgMode("referensi");
+          syncBgButtons();
+          updateSummary();
+        });
+
+        /* ---------- latar & full body ---------- */
+        var bgButtons = document.querySelectorAll("[data-bg]");
+        function syncBgButtons() {
+          bgButtons.forEach(function (b) {
+            var mode = b.getAttribute("data-bg");
+            b.setAttribute("aria-pressed", mode === state.bgMode ? "true" : "false");
+            if (mode === "gambar2") b.disabled = !state.costumeUrl;
+          });
+          bgHint.textContent = state.costumeUrl
+            ? "Latar gambar 2 memakai latar dari gambar kostum."
+            : "Latar gambar 2 aktif setelah gambar kostum dipilih.";
+          bgTextWrap.hidden = state.bgMode !== "teks";
+        }
+        function setBgMode(mode) {
+          state.bgMode = mode;
+          syncBgButtons();
+          updateSummary();
+        }
+        bgButtons.forEach(function (b) {
+          b.addEventListener("click", function () { setBgMode(b.getAttribute("data-bg")); });
+        });
+        bgPrompt.addEventListener("input", updateSummary);
+
+        fullbodySwitch.addEventListener("click", function () {
+          state.fullBody = !state.fullBody;
+          fullbodySwitch.setAttribute("aria-checked", state.fullBody ? "true" : "false");
+          updateSummary();
+        });
+
+        /* ---------- persetujuan / Tahap 2 ---------- */
+        function showResultImage(src, approvedTag) {
+          resultSlot.classList.add("filled");
+          resultSlot.innerHTML = "";
+          var img = document.createElement("img");
+          img.src = src;
+          img.alt = "Hasil gambar ganti kostum";
+          resultSlot.appendChild(img);
+          if (approvedTag) {
+            var tag = document.createElement("span");
+            tag.className = "approved-tag";
+            tag.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>Disetujui';
+            resultSlot.appendChild(tag);
+          }
+        }
+        function setApproved(on, kind) {
+          state.approved = on;
+          if (on) state.approvedKind = kind || state.approvedKind || "generated";
+          var rail1 = $("rail-step-1"), rail2 = $("rail-step-2"),
+              num1 = $("rail-num-1"), num2 = $("rail-num-2"),
+              line = $("rail-line"), sub2 = $("rail-sub-2"), pill1 = $("stage-1-pill");
+
+          if (on) {
+            rail1.className = "rail-step done";
+            num1.innerHTML = ICON_CHECK;
+            rail2.className = "rail-step active";
+            num2.textContent = "2";
+            sub2.textContent = "motion control";
+            line.classList.add("open");
+            pill1.className = "status-pill ok";
+            pill1.textContent = "Gambar disetujui";
+            stage2.classList.remove("locked-card");
+            stage2Body.hidden = false;
+            stage2Sub.textContent = "Karakter dari gambar yang disetujui bergerak mengikuti gerakan, timing, dan musik video referensi.";
+            stage2Pill.className = "status-pill gold";
+            stage2Pill.textContent = "Terbuka";
+            approveBtn.hidden = true;
+            if (state.approvedKind === "asis") {
+              showResultImage(state.charUrl, true);
+              resultMeta.hidden = false;
+              resultMeta.textContent = "Memakai gambar karakter apa adanya.";
+              downloadImageBtn.hidden = true;
+            } else if (state.resultSrc) {
+              showResultImage(state.resultSrc, true);
+              resultMeta.hidden = false;
+              resultMeta.textContent = "Hasil generate disetujui. Unduh gambarnya supaya tidak hilang.";
+              downloadImageBtn.hidden = false;
+            }
+          } else {
+            rail1.className = "rail-step active";
+            num1.textContent = "1";
+            rail2.className = "rail-step locked";
+            num2.innerHTML = ICON_LOCK;
+            sub2.textContent = "terkunci";
+            line.classList.remove("open");
+            stage2.classList.add("locked-card");
+            stage2Body.hidden = true;
+            stage2Sub.textContent = "Selesaikan dan setujui gambar di Tahap 1 dulu. Setelah disetujui, tahap ini terbuka: pilih video referensi, lalu karakter bergerak mengikuti gerakan dan musiknya.";
+            stage2Pill.className = "status-pill";
+            stage2Pill.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/></svg>Terkunci';
+            if (state.resultSrc) {
+              showResultImage(state.resultSrc, false);
+              resultMeta.hidden = false;
+              resultMeta.textContent = "Hasil generate — periksa, lalu setujui atau buat ulang.";
+              downloadImageBtn.hidden = false;
+              approveBtn.hidden = false;
+              pill1.className = "status-pill gold";
+              pill1.textContent = "Periksa lalu setujui";
+            } else {
+              resultSlot.classList.remove("filled");
+              resultSlot.innerHTML = RESULT_EMPTY_HTML;
+              resultMeta.hidden = true;
+              downloadImageBtn.hidden = true;
+              approveBtn.hidden = true;
+              pill1.className = "status-pill gold";
+              pill1.textContent = "Siap atur gambar";
+            }
+          }
+          updateSummary();
+        }
+
+        approveBtn.addEventListener("click", function () {
+          if (!state.resultSrc) return;
+          setApproved(true, "generated");
+          stage2.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+
+        $("use-asis-btn").addEventListener("click", function () {
+          if (!state.charUrl) {
+            showError(stage1Error, stage1ErrorText, "Pilih gambar karakter dulu, lalu tekan Pakai gambar apa adanya.");
+            return;
+          }
+          hideError(stage1Error);
+          generateNotice.classList.remove("show");
+          setApproved(true, "asis");
+          stage2.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+
+        $("back-to-image-btn").addEventListener("click", function () {
+          clearLongJob();
+          setApproved(false);
+          videoNotice.classList.remove("show");
+          hideError(stage2Error);
+          $("stage-1").scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+
+        downloadImageBtn.addEventListener("click", function () {
+          downloadSrc(state.resultSrc, "motion-control-gambar.png");
+        });
+        downloadVideoBtn.addEventListener("click", function () {
+          downloadSrc(state.videoResultSrc, "motion-control-video.mp4");
+        });
+
+        /* ---------- generate gambar (Puter / Nano Banana) ---------- */
+        function buildImagePrompt() {
+          var note = costumePrompt.value.trim();
+          var parts = [];
+          parts.push("Edit the first image. Keep exactly the same person: identical face and identity, same body shape and proportions, same skin tone, same hairstyle. Only one person in the result.");
+          if (state.costumeFile) {
+            parts.push("Dress this person in exactly the costume/outfit shown in the second image — same garments, colors, patterns, accessories and headdress. Ignore the person, face and body in the second image; only copy the costume.");
+            if (note) parts.push("Costume notes: " + note + ".");
+          } else {
+            parts.push("Change only the outfit: dress this person in " + note + ". The new costume must be complete and clearly visible.");
+          }
+          if (state.bgMode === "gambar2") {
+            parts.push("Use the background/setting from the second image.");
+          } else if (state.bgMode === "teks") {
+            parts.push("Replace the background with: " + bgPrompt.value.trim() + ".");
+          } else {
+            parts.push("Keep the background of the first image unchanged.");
+          }
+          if (state.fullBody) {
+            parts.push("Full body shot: the whole body from head to feet must be visible inside the frame, standing naturally, vertical composition, nothing cropped.");
+          } else {
+            parts.push("Keep a framing similar to the first image.");
+          }
+          parts.push("Photorealistic, sharp details, natural lighting matching the scene, no text, no watermark, no extra people, no distorted hands or face.");
+          return parts.join(" ");
+        }
+
+        makeImageBtn.addEventListener("click", function () {
+          if (state.busyImage) return;
+          if (!state.charFile) {
+            showError(stage1Error, stage1ErrorText, "Pilih gambar karakter dulu (gambar 1).");
+            return;
+          }
+          if (!costumePrompt.value.trim() && !state.costumeFile) {
+            showError(stage1Error, stage1ErrorText, "Tulis dulu kostum barunya, atau pilih gambar kostum (gambar 2), atau ketuk salah satu contoh kostum.");
+            return;
+          }
+          if (state.bgMode === "gambar2" && !state.costumeFile) {
+            showError(stage1Error, stage1ErrorText, "Latar gambar 2 butuh gambar kostum — pilih dulu atau ganti latar lain.");
+            return;
+          }
+          if (state.bgMode === "teks" && !bgPrompt.value.trim()) {
+            showError(stage1Error, stage1ErrorText, "Tulis dulu latarnya, atau pilih latar gambar 1 / gambar 2.");
+            return;
+          }
+          hideError(stage1Error);
+          generateNotice.classList.remove("show");
+          if (state.approved) setApproved(false);
+
+          state.busyImage = true;
+          makeImageBtn.disabled = true;
+          approveBtn.disabled = true;
+          $("use-asis-btn").disabled = true;
+          makeImageLabel.textContent = "Sedang membuat gambar…";
+          $("stage-1-pill").textContent = "Sedang generate";
+          resultSlot.classList.remove("filled");
+          resultSlot.innerHTML =
+            '<span class="empty"><span class="spinner" aria-hidden="true"></span>' +
+            "<strong>Sedang membuat gambar…</strong>" +
+            '<span id="image-elapsed">0:00 — biasanya di bawah satu menit</span></span>';
+          resultMeta.hidden = true;
+          downloadImageBtn.hidden = true;
+          approveBtn.hidden = true;
+          var started = Date.now();
+          var timer = setInterval(function () {
+            var el = $("image-elapsed");
+            if (el) el.textContent = formatElapsed(Math.floor((Date.now() - started) / 1000)) + " — biasanya di bawah satu menit";
+          }, 1000);
+
+          var inputs = [state.charFile];
+          if (state.costumeFile) inputs.push(state.costumeFile);
+
+          ensureSignedIn().then(function () {
+            return window.puter.ai.txt2img(buildImagePrompt(), {
+              model: "gemini-nano-banana-3",
+              input_images: inputs,
+              ratio: state.fullBody ? { w: 9, h: 16 } : { w: 3, h: 4 },
+              quality: "1K"
+            });
+          }).then(function (image) {
+            var src = image && image.src ? image.src : String(image || "");
+            if (!src) throw { message: "Model tidak mengembalikan gambar." };
+            state.resultSrc = src;
+            state.resultBlob = null;
+            showResultImage(src, false);
+            resultMeta.hidden = false;
+            resultMeta.textContent = "Hasil generate — periksa wajah, tubuh, dan kostumnya.";
+            downloadImageBtn.hidden = false;
+            approveBtn.hidden = false;
+            makeImageLabel.textContent = "Buat Ulang Gambar";
+            $("stage-1-pill").textContent = "Periksa lalu setujui";
+            showNotice(generateNotice, generateNoticeTitle, generateNoticeText,
+              "Gambar jadi.",
+              "Periksa hasilnya di kotak Hasil ganti kostum. Kalau wajah, tubuh, dan kostumnya sudah pas, tekan Setujui gambar ini untuk membuka Tahap 2. Belum pas, ubah pilihan lalu tekan Buat Ulang Gambar.");
+            /* siapkan blob untuk mode karakter persis; gagal pun tidak apa-apa, URL tetap bisa dipakai */
+            fetch(src).then(function (r) { return r.ok ? r.blob() : null; })
+              .then(function (blob) { if (blob) state.resultBlob = blob; })
+              .catch(function () { /* abaikan */ });
+          }).catch(function (err) {
+            if (state.resultSrc) {
+              showResultImage(state.resultSrc, false);
+              downloadImageBtn.hidden = false;
+              approveBtn.hidden = false;
+            } else {
+              resultSlot.classList.remove("filled");
+              resultSlot.innerHTML = RESULT_EMPTY_HTML;
+            }
+            $("stage-1-pill").textContent = "Siap atur gambar";
+            showError(stage1Error, stage1ErrorText, friendlyError(err, "gambar"));
+          }).then(function () {
+            clearInterval(timer);
+            state.busyImage = false;
+            makeImageBtn.disabled = false;
+            approveBtn.disabled = false;
+            $("use-asis-btn").disabled = false;
+            if (makeImageLabel.textContent === "Sedang membuat gambar…") {
+              makeImageLabel.textContent = state.resultSrc ? "Buat Ulang Gambar" : "Buat Gambar";
+            }
+            refreshAuth();
+            updateSummary();
+          });
+        });
+
+        /* ---------- video referensi ---------- */
+        function probeDuration(file) {
+          return new Promise(function (resolve) {
+            var url = URL.createObjectURL(file);
+            var v = document.createElement("video");
+            var settled = false;
+            function done(d) {
+              if (settled) return;
+              settled = true;
+              URL.revokeObjectURL(url);
+              resolve(isFinite(d) && d > 0 ? d : 0);
+            }
+            v.preload = "metadata";
+            v.muted = true;
+            v.addEventListener("loadedmetadata", function () {
+              if (isFinite(v.duration) && v.duration > 0) { done(v.duration); return; }
+              /* sebagian WebM melaporkan durasi tak hingga sampai di-seek ke ujung */
+              v.addEventListener("durationchange", function () {
+                if (isFinite(v.duration) && v.duration > 0) done(v.duration);
+              });
+              try { v.currentTime = 1e7; } catch (e) { done(0); }
+            });
+            v.addEventListener("error", function () { done(0); });
+            setTimeout(function () { done(isFinite(v.duration) ? v.duration : 0); }, 6000);
+            v.src = url;
+          });
+        }
+        function pickVideo() { videoInput.click(); }
+        videoSlot.addEventListener("click", function () {
+          if (!state.videoUrl && !state.busyVideo) pickVideo();
+        });
+        videoChange.addEventListener("click", function () { if (!state.busyVideo) pickVideo(); });
+        videoInput.addEventListener("change", function () {
+          var file = videoInput.files && videoInput.files[0];
+          videoInput.value = "";
+          if (!file) return;
+          if (["video/mp4", "video/quicktime", "video/webm"].indexOf(file.type) === -1) {
+            showError(stage2Error, stage2ErrorText, "Format video harus MP4, MOV, atau WebM.");
+            return;
+          }
+          hideError(stage2Error);
+          videoNotice.classList.remove("show");
+          clearLongJob();
+          if (state.videoUrl) URL.revokeObjectURL(state.videoUrl);
+          state.videoUrl = URL.createObjectURL(file);
+          state.videoName = file.name;
+          state.videoFile = file;
+          state.videoDuration = 0;
+          state.videoInfo = file.name + " · " + formatBytes(file.size);
+          videoSlot.classList.add("filled");
+          videoSlot.innerHTML = "";
+          var v = document.createElement("video");
+          v.src = state.videoUrl;
+          v.controls = true;
+          v.playsInline = true;
+          v.preload = "metadata";
+          v.setAttribute("aria-label", "Video referensi gerakan");
+          probeDuration(file).then(function (d) {
+            if (state.videoFile !== file || !d) { updateLongPlan(); return; }
+            state.videoDuration = d;
+            state.videoInfo = file.name + " · " + formatBytes(file.size) + " · ±" + formatDuration(d);
+            videoMeta.textContent = state.videoInfo;
+            updateLongPlan();
+          });
+          videoSlot.appendChild(v);
+          videoMeta.hidden = false;
+          videoMeta.textContent = state.videoInfo;
+          videoChange.hidden = false;
+          updateLongPlan();
+        });
+
+        motionNotes.addEventListener("input", updateSummary);
+
+        /* ---------- mode video ---------- */
+        var vmodeButtons = document.querySelectorAll("[data-vmode]");
+        function syncVideoMode() {
+          vmodeButtons.forEach(function (b) {
+            b.setAttribute("aria-pressed", b.getAttribute("data-vmode") === state.videoMode ? "true" : "false");
+          });
+          vmodeHint.textContent = MODE_HINTS[state.videoMode];
+          updateSummary();
+        }
+        vmodeButtons.forEach(function (b) {
+          b.addEventListener("click", function () {
+            if (state.busyVideo) return;
+            var next = b.getAttribute("data-vmode");
+            if (next !== state.videoMode) clearLongJob();
+            state.videoMode = next;
+            hideError(stage2Error);
+            syncVideoMode();
+            updateLongPlan();
+          });
+        });
+
+        /* ---------- generate video (Puter) ---------- */
+        function costumeDescription() {
+          var note = costumePrompt.value.trim();
+          if (note) return note;
+          if (state.costumeFile) return "a distinctive traditional costume with headdress and accessories";
+          return "the same outfit as in the approved character image";
+        }
+        function buildMotionPrompt(seg, total) {
+          var notes = motionNotes.value.trim();
+          var parts = [
+            "Replace the performer in this video with a different character wearing " + costumeDescription() + ".",
+            "Keep the exact same movements, dance steps, timing, body motion, camera angle and camera movement as the original video.",
+            "Keep the same background, scene, lighting and the original music/audio unchanged.",
+            "The new character must stay consistent in face, body and costume for the whole clip, full body visible, photorealistic, no text, no watermark."
+          ];
+          if (seg && total > 1) {
+            parts.push("This clip is part " + (seg.index + 1) + " of " + total + " of one continuous longer video. " +
+              "Use exactly the same replacement character — same face, same body, same costume (" + costumeDescription() + ") — as in every other part, " +
+              "so the parts join seamlessly into a single video. Do not add any intro, outro, fade or title.");
+          }
+          if (notes) parts.push("Additional notes: " + notes + ".");
+          return parts.join(" ");
+        }
+        function buildCharacterPrompt(seg, total) {
+          var notes = motionNotes.value.trim();
+          var parts = [
+            "Animate the character in the image: the same person, same face, same body and same costume (" + costumeDescription() + ") performs an energetic full-body dance movement to upbeat music, smiling at the camera.",
+            "Keep the character consistent for the whole clip, full body from head to feet visible, smooth natural motion, photorealistic, no text, no watermark."
+          ];
+          if (seg && total > 1) {
+            parts.push("This clip is part " + (seg.index + 1) + " of " + total + " of one continuous longer video, " +
+              "always starting from the exact same character in the reference image so the parts join seamlessly. " +
+              "Do not add any intro, outro, fade or title.");
+          }
+          if (notes) parts.push("Movement notes: " + notes + ".");
+          return parts.join(" ");
+        }
+
+        /* ---------- pemotong & penyambung video di browser (ffmpeg.wasm) ---------- */
+        var FFMPEG_JS = "https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.15/dist/umd/ffmpeg.js";
+        var FFMPEG_UTIL_JS = "https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.2/dist/umd/index.js";
+        var FFMPEG_WORKER = "https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.15/dist/umd/814.ffmpeg.js";
+        var FFMPEG_CORE_BASE = "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd";
+        var ffmpegInstance = null;
+        var ffmpegLoading = null;
+
+        function loadScript(src) {
+          return new Promise(function (resolve, reject) {
+            var el = document.createElement("script");
+            el.src = src;
+            el.onload = function () { resolve(); };
+            el.onerror = function () { reject({ message: "Gagal memuat pemotong video dari CDN. Periksa koneksi internet, lalu coba lagi." }); };
+            document.head.appendChild(el);
+          });
+        }
+        function ensureFFmpeg(onStatus) {
+          if (ffmpegInstance) return Promise.resolve(ffmpegInstance);
+          if (ffmpegLoading) return ffmpegLoading;
+          ffmpegLoading = (async function () {
+            if (onStatus) onStatus("Menyiapkan pemotong video di browser (unduhan sekali, ±30 MB)…");
+            await loadScript(FFMPEG_JS);
+            await loadScript(FFMPEG_UTIL_JS);
+            var FFmpeg = window.FFmpegWASM && window.FFmpegWASM.FFmpeg;
+            var toBlobURL = window.FFmpegUtil && window.FFmpegUtil.toBlobURL;
+            if (!FFmpeg || !toBlobURL) {
+              throw { message: "Pemotong video gagal dimuat. Muat ulang halaman ini, lalu coba lagi." };
+            }
+            var ff = new FFmpeg();
+            await ff.load({
+              classWorkerURL: await toBlobURL(FFMPEG_WORKER, "text/javascript"),
+              coreURL: await toBlobURL(FFMPEG_CORE_BASE + "/ffmpeg-core.js", "text/javascript"),
+              wasmURL: await toBlobURL(FFMPEG_CORE_BASE + "/ffmpeg-core.wasm", "application/wasm")
+            });
+            ffmpegInstance = ff;
+            return ff;
+          })().catch(function (err) {
+            ffmpegLoading = null;
+            throw err;
+          });
+          return ffmpegLoading;
+        }
+        function inputExt(file) {
+          var m = /\.([a-z0-9]+)$/i.exec(file.name || "");
+          if (m) return "." + m[1].toLowerCase();
+          if (file.type === "video/quicktime") return ".mov";
+          if (file.type === "video/webm") return ".webm";
+          return ".mp4";
+        }
+        async function writeJobInput(ff, job) {
+          if (job.inputWritten) return;
+          var buf = await state.videoFile.arrayBuffer();
+          await ff.writeFile(job.inputName, new Uint8Array(buf));
+          job.inputWritten = true;
+        }
+        async function cutSegmentFile(ff, job, seg) {
+          var out = "cut" + seg.index + ".mp4";
+          var rc = await ff.exec([
+            "-y", "-ss", String(seg.start), "-i", job.inputName, "-t", String(seg.len),
+            "-vf", "scale=720:-2,fps=30",
+            "-c:v", "libx264", "-preset", "ultrafast", "-crf", "23",
+            "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", out
+          ]);
+          if (rc !== 0) {
+            throw { message: "Memotong video referensi gagal pada potongan " + (seg.index + 1) + ". Coba video dengan format MP4." };
+          }
+          var data = await ff.readFile(out);
+          try { await ff.deleteFile(out); } catch (e) { /* abaikan */ }
+          return new File([data], "potongan-" + (seg.index + 1) + ".mp4", { type: "video/mp4" });
+        }
+        async function generateSegment(ff, job, seg) {
+          var total = job.segments.length;
+          if (!seg.src) {
+            var video;
+            if (job.mode === "gerakan") {
+              seg.status = "cutting";
+              setLongProgress("Memotong video referensi (potongan " + (seg.index + 1) + " dari " + total + ")…");
+              var cut = await cutSegmentFile(ff, job, seg);
+              seg.status = "generating";
+              setLongProgress("Menggenerate potongan " + (seg.index + 1) + " dari " + total + "…");
+              video = await window.puter.ai.txt2vid(buildMotionPrompt(seg, total), {
+                model: "gemini-omni-1.2-flash",
+                inputVideo: cut,
+                size: "720x1280"
+              });
+            } else {
+              seg.status = "generating";
+              setLongProgress("Menggenerate potongan " + (seg.index + 1) + " dari " + total + "…");
+              var seconds = Math.max(2, Math.min(15, Math.round(seg.len)));
+              var approvedInput = state.approvedKind === "asis"
+                ? state.charFile
+                : (state.resultBlob || state.resultSrc);
+              video = await window.puter.ai.txt2vid(buildCharacterPrompt(seg, total), {
+                model: "togetherai:wan-ai/wan2.7-i2v",
+                input_reference: approvedInput,
+                seconds: seconds,
+                size: "720P",
+                width: 720,
+                height: 1280,
+                generate_audio: false
+              });
+            }
+            var src = video && video.src ? video.src : String(video || "");
+            if (!src) throw { message: "Model tidak mengembalikan video untuk potongan " + (seg.index + 1) + "." };
+            seg.src = src;
+          }
+          if (total > 1 && !seg.blob) {
+            try {
+              var resp = await fetch(seg.src);
+              if (!resp.ok) throw new Error("fetch failed");
+              seg.blob = await resp.blob();
+            } catch (e) {
+              throw { message: "Potongan " + (seg.index + 1) + " jadi, tapi file-nya tidak bisa diambil untuk disambung otomatis. Unduh potongan itu dari daftar potongan di bawah, lalu tekan Lanjutkan untuk mencoba mengambilnya lagi." };
+            }
+          }
+          seg.status = "done";
+        }
+        async function stitchJob(ff, job) {
+          setLongProgress("Menyambung " + job.segments.length + " potongan jadi satu video…", 92);
+          var names = [];
+          for (var i = 0; i < job.segments.length; i++) {
+            var name = "out" + i + ".mp4";
+            var buf = await job.segments[i].blob.arrayBuffer();
+            await ff.writeFile(name, new Uint8Array(buf));
+            names.push(name);
+          }
+          await ff.writeFile("list.txt", names.map(function (n) { return "file '" + n + "'"; }).join("\n"));
+          var rc = await ff.exec(["-y", "-f", "concat", "-safe", "0", "-i", "list.txt", "-c", "copy", "joined.mp4"]);
+          if (rc !== 0) {
+            var args = ["-y"];
+            names.forEach(function (n) { args.push("-i", n); });
+            var fc = names.map(function (n, idx) { return "[" + idx + ":v]"; }).join("") +
+              "concat=n=" + names.length + ":v=1:a=0[v]";
+            args.push("-filter_complex", fc, "-map", "[v]",
+              "-c:v", "libx264", "-preset", "ultrafast", "-crf", "23", "-r", "30", "joined.mp4");
+            rc = await ff.exec(args);
+            if (rc !== 0) {
+              throw { message: "Menyambung potongan gagal. Potongan yang sudah jadi tetap bisa diunduh satu-satu dari daftar potongan di bawah." };
+            }
+          }
+          /* musik asli video referensi ditempel utuh dari awal sampai akhir */
+          job.hasAudio = false;
+          var finalName = "joined.mp4";
+          var arc = await ff.exec(["-y", "-i", job.inputName, "-vn", "-c:a", "aac", "-b:a", "160k", "audio.m4a"]);
+          if (arc === 0) {
+            setLongProgress("Menempel musik asli video referensi…", 96);
+            var mrc = await ff.exec([
+              "-y", "-i", "joined.mp4", "-i", "audio.m4a",
+              "-map", "0:v:0", "-map", "1:a:0",
+              "-c:v", "copy", "-af", "apad", "-c:a", "aac", "-b:a", "160k",
+              "-t", String(job.duration), "-movflags", "+faststart", "final.mp4"
+            ]);
+            if (mrc === 0) { finalName = "final.mp4"; job.hasAudio = true; }
+          }
+          var data = await ff.readFile(finalName);
+          var cleanup = names.concat(["list.txt", "joined.mp4", "audio.m4a", "final.mp4"]);
+          for (var c = 0; c < cleanup.length; c++) {
+            try { await ff.deleteFile(cleanup[c]); } catch (e) { /* abaikan */ }
+          }
+          return new Blob([data], { type: "video/mp4" });
+        }
+        function showVideoResult(src) {
+          videoResultSlot.innerHTML = "";
+          var v = document.createElement("video");
+          v.src = src;
+          v.controls = true;
+          v.playsInline = true;
+          v.preload = "metadata";
+          v.setAttribute("aria-label", "Hasil video motion control");
+          videoResultSlot.appendChild(v);
+        }
+        function startLongJob(resume) {
+          if (state.busyVideo) return;
+          var plan = currentPlan();
+          if (!plan || plan.unknown) {
+            showError(stage2Error, stage2ErrorText, "Durasi video referensi tidak terbaca, jadi potongannya tidak bisa direncanakan. Coba video MP4 lain.");
+            return;
+          }
+          if (!resume || !state.longJob) {
+            var segments = [];
+            for (var i = 0; i < plan.segments; i++) {
+              segments.push({
+                index: i, start: i * plan.segLen, len: plan.segLen,
+                status: "waiting", src: "", blob: null
+              });
+            }
+            state.longJob = {
+              mode: state.videoMode, duration: plan.duration, segments: segments,
+              inputName: "", inputWritten: false, hasAudio: false
+            };
+          }
+          var job = state.longJob;
+          var total = job.segments.length;
+          state.cancelLong = false;
+          state.busyVideo = true;
+          makeVideoBtn.disabled = true;
+          resumeVideoBtn.hidden = true;
+          cancelVideoBtn.hidden = total <= 1;
+          cancelVideoBtn.disabled = false;
+          cancelVideoBtn.textContent = "Berhenti setelah potongan ini";
+          $("back-to-image-btn").disabled = true;
+          makeVideoLabel.textContent = "Sedang membuat video…";
+          stage2Pill.textContent = "Sedang generate";
+          hideError(stage2Error);
+          videoResultSlot.innerHTML =
+            '<span class="empty"><span class="spinner" aria-hidden="true"></span>' +
+            "<strong>Sedang membuat video…</strong>" +
+            '<span id="video-elapsed">0:00 — jangan tutup halaman ini</span></span>';
+          videoResultMeta.hidden = true;
+          downloadVideoBtn.hidden = true;
+          showNotice(videoNotice, videoNoticeTitle, videoNoticeText,
+            total > 1 ? "Mode durasi panjang berjalan: " + total + " potongan." : "Video sedang disiapkan…",
+            total > 1
+              ? "Tiap potongan digenerate berurutan dengan karakter yang sama, lalu disambung jadi satu dengan musik asli utuh. Kemajuannya terlihat di daftar potongan di bawah — jangan tutup halaman ini."
+              : "Video referensi dikecilkan dulu di browser, lalu digenerate. Tunggu sampai selesai, hasilnya muncul di kotak Hasil motion control.");
+          var started = Date.now();
+          var timer = setInterval(function () {
+            var el = $("video-elapsed");
+            if (el) el.textContent = formatElapsed(Math.floor((Date.now() - started) / 1000)) + " — jangan tutup halaman ini";
+          }, 1000);
+          setLongProgress("Menyiapkan…");
+
+          (async function () {
+            try {
+              await ensureSignedIn();
+              var ff = await ensureFFmpeg(function (msg) { setLongProgress(msg); });
+              job.inputName = "input" + inputExt(state.videoFile);
+              setLongProgress("Menyiapkan video referensi…");
+              await writeJobInput(ff, job);
+              for (var i = 0; i < total; i++) {
+                var seg = job.segments[i];
+                if (seg.status === "done") continue;
+                if (state.cancelLong) throw { cancelled: true };
+                seg.status = "waiting";
+                renderSegments();
+                try {
+                  await generateSegment(ff, job, seg);
+                } catch (err) {
+                  seg.status = "failed";
+                  setLongProgress("Potongan " + (i + 1) + " dari " + total + " gagal");
+                  throw err;
+                }
+                setLongProgress("Potongan " + (i + 1) + " dari " + total + " jadi");
+              }
+              var finalSrc;
+              if (total === 1) {
+                finalSrc = job.segments[0].src;
+              } else {
+                if (state.cancelLong) throw { cancelled: true };
+                var finalBlob = await stitchJob(ff, job);
+                finalSrc = URL.createObjectURL(finalBlob);
+              }
+              state.videoResultSrc = finalSrc;
+              showVideoResult(finalSrc);
+              videoResultMeta.hidden = false;
+              videoResultMeta.textContent = total > 1
+                ? "Video panjang jadi (±" + formatDuration(job.duration) + ", " + total + " potongan tersambung) — putar untuk memeriksa, lalu unduh supaya tidak hilang."
+                : "Video hasil jadi — putar untuk memeriksa, lalu unduh supaya tidak hilang.";
+              downloadVideoBtn.hidden = false;
+              stage2Pill.textContent = "Video jadi";
+              setLongProgress(total > 1 ? "Selesai — semua potongan tersambung jadi satu" : "Selesai", 100);
+              showNotice(videoNotice, videoNoticeTitle, videoNoticeText,
+                "Video jadi.",
+                total > 1
+                  ? "Hasilnya satu video utuh ±" + formatDuration(job.duration) +
+                    (job.hasAudio ? " dengan musik asli dari awal sampai akhir" : "") +
+                    ". Putar di kotak Hasil motion control, lalu tekan Unduh video hasil. Potongan satuannya juga bisa diunduh dari daftar potongan."
+                  : "Putar hasilnya di kotak Hasil motion control, lalu tekan Unduh video hasil.");
+              videoResultSlot.scrollIntoView({ behavior: "smooth", block: "center" });
+            } catch (err) {
+              if (state.videoResultSrc) {
+                showVideoResult(state.videoResultSrc);
+                downloadVideoBtn.hidden = false;
+              } else {
+                videoResultSlot.innerHTML = VIDEO_RESULT_EMPTY_HTML;
+              }
+              videoNotice.classList.remove("show");
+              stage2Pill.textContent = "Terbuka";
+              var doneCount = job.segments.filter(function (seg) { return seg.status === "done"; }).length;
+              if (err && err.cancelled) {
+                setLongProgress("Berhenti — " + doneCount + " dari " + total + " potongan sudah jadi");
+                showNotice(videoNotice, videoNoticeTitle, videoNoticeText,
+                  "Proses dihentikan.",
+                  "Potongan yang sudah jadi tidak hilang dan tidak perlu digenerate ulang. Tekan Lanjutkan potongan yang belum jadi untuk meneruskan dari titik ini, atau unduh potongan yang sudah jadi dari daftar di bawah.");
+              } else {
+                showError(stage2Error, stage2ErrorText,
+                  friendlyError(err, "video") +
+                  (doneCount > 0
+                    ? " Potongan yang sudah jadi (" + doneCount + " dari " + total + ") tidak perlu digenerate ulang — tekan Lanjutkan untuk meneruskan dari potongan yang belum jadi."
+                    : ""));
+              }
+              resumeVideoLabel.textContent = doneCount === total
+                ? "Coba sambung lagi"
+                : "Lanjutkan potongan yang belum jadi";
+              resumeVideoBtn.hidden = false;
+            } finally {
+              clearInterval(timer);
+              state.busyVideo = false;
+              makeVideoBtn.disabled = false;
+              $("back-to-image-btn").disabled = false;
+              cancelVideoBtn.hidden = true;
+              if (makeVideoLabel.textContent === "Sedang membuat video…") {
+                makeVideoLabel.textContent = "Buat Video";
+              }
+              refreshAuth();
+              updateLongPlan();
+            }
+          })();
+        }
+        cancelVideoBtn.addEventListener("click", function () {
+          state.cancelLong = true;
+          cancelVideoBtn.disabled = true;
+          cancelVideoBtn.textContent = "Berhenti setelah potongan ini…";
+        });
+        resumeVideoBtn.addEventListener("click", function () {
+          if (!state.approved) {
+            showError(stage2Error, stage2ErrorText, "Setujui gambar di Tahap 1 dulu.");
+            return;
+          }
+          startLongJob(true);
+        });
+
+        makeVideoBtn.addEventListener("click", function () {
+          if (state.busyVideo) return;
+          if (!state.approved) {
+            showError(stage2Error, stage2ErrorText, "Setujui gambar di Tahap 1 dulu.");
+            return;
+          }
+          if (!state.videoFile) {
+            showError(stage2Error, stage2ErrorText, "Pilih video referensi dulu.");
+            return;
+          }
+          hideError(stage2Error);
+          var decide = state.videoDuration
+            ? Promise.resolve(state.videoDuration)
+            : probeDuration(state.videoFile).then(function (d) {
+                if (d) {
+                  state.videoDuration = d;
+                  state.videoInfo = state.videoName + " · " + formatBytes(state.videoFile.size) + " · ±" + formatDuration(d);
+                  videoMeta.textContent = state.videoInfo;
+                }
+                return d;
+              });
+          decide.then(function () {
+            var plan = currentPlan();
+            if (plan && (plan.long || plan.oversize)) {
+              startLongJob(false);
+              return;
+            }
+            if (plan && plan.unknown && state.videoMode === "gerakan") {
+              showError(stage2Error, stage2ErrorText,
+                "Durasi video referensi tidak terbaca, jadi tidak bisa dipastikan masuk batas sekali generate atau perlu dipotong otomatis. Coba video MP4 lain.");
+              updateLongPlan();
+              return;
+            }
+            runSingleVideo();
+          });
+        });
+
+        function runSingleVideo() {
+          hideError(stage2Error);
+
+          state.busyVideo = true;
+          makeVideoBtn.disabled = true;
+          $("back-to-image-btn").disabled = true;
+          makeVideoLabel.textContent = "Sedang membuat video…";
+          stage2Pill.textContent = "Sedang generate";
+          videoResultSlot.innerHTML =
+            '<span class="empty"><span class="spinner" aria-hidden="true"></span>' +
+            "<strong>Sedang membuat video…</strong>" +
+            '<span id="video-elapsed">0:00 — bisa beberapa menit, jangan tutup halaman ini</span></span>';
+          videoResultMeta.hidden = true;
+          downloadVideoBtn.hidden = true;
+          showNotice(videoNotice, videoNoticeTitle, videoNoticeText,
+            "Video sedang dibuat lewat Puter.",
+            state.videoMode === "gerakan"
+              ? "Model sedang menyalin gerakan video referensi ke karakter berkostum. Tunggu sampai selesai, hasilnya muncul di kotak Hasil motion control."
+              : "Model sedang menganimasikan karakter dari gambar yang disetujui. Tunggu sampai selesai, hasilnya muncul di kotak Hasil motion control.");
+          var started = Date.now();
+          var timer = setInterval(function () {
+            var el = $("video-elapsed");
+            if (el) el.textContent = formatElapsed(Math.floor((Date.now() - started) / 1000)) + " — bisa beberapa menit, jangan tutup halaman ini";
+          }, 1000);
+
+          ensureSignedIn().then(function () {
+            if (state.videoMode === "gerakan") {
+              return window.puter.ai.txt2vid(buildMotionPrompt(), {
+                model: "gemini-omni-1.2-flash",
+                inputVideo: state.videoFile,
+                size: "720x1280"
+              });
+            }
+            var seconds = Math.round(state.videoDuration) || 5;
+            if (seconds < 2) seconds = 2;
+            if (seconds > 15) seconds = 15;
+            var approvedInput = state.approvedKind === "asis"
+              ? state.charFile
+              : (state.resultBlob || state.resultSrc);
+            return window.puter.ai.txt2vid(buildCharacterPrompt(), {
+              model: "togetherai:wan-ai/wan2.7-i2v",
+              input_reference: approvedInput,
+              seconds: seconds,
+              size: "720P",
+              width: 720,
+              height: 1280,
+              generate_audio: true
+            });
+          }).then(function (video) {
+            var src = video && video.src ? video.src : String(video || "");
+            if (!src) throw { message: "Model tidak mengembalikan video." };
+            state.videoResultSrc = src;
+            videoResultSlot.innerHTML = "";
+            var v = document.createElement("video");
+            v.src = src;
+            v.controls = true;
+            v.playsInline = true;
+            v.preload = "metadata";
+            v.setAttribute("aria-label", "Hasil video motion control");
+            videoResultSlot.appendChild(v);
+            videoResultMeta.hidden = false;
+            videoResultMeta.textContent = "Video hasil jadi — putar untuk memeriksa, lalu unduh supaya tidak hilang.";
+            downloadVideoBtn.hidden = false;
+            makeVideoLabel.textContent = "Buat Ulang Video";
+            stage2Pill.textContent = "Video jadi";
+            showNotice(videoNotice, videoNoticeTitle, videoNoticeText,
+              "Video jadi.",
+              "Putar hasilnya di kotak Hasil motion control, lalu tekan Unduh video hasil. Belum pas, ubah mode/catatan dan tekan Buat Ulang Video.");
+            videoResultSlot.scrollIntoView({ behavior: "smooth", block: "center" });
+          }).catch(function (err) {
+            if (state.videoResultSrc) {
+              videoResultSlot.innerHTML = "";
+              var v = document.createElement("video");
+              v.src = state.videoResultSrc;
+              v.controls = true;
+              v.playsInline = true;
+              v.preload = "metadata";
+              v.setAttribute("aria-label", "Hasil video motion control");
+              videoResultSlot.appendChild(v);
+              downloadVideoBtn.hidden = false;
+            } else {
+              videoResultSlot.innerHTML = VIDEO_RESULT_EMPTY_HTML;
+            }
+            videoNotice.classList.remove("show");
+            stage2Pill.textContent = "Terbuka";
+            showError(stage2Error, stage2ErrorText, friendlyError(err, "video"));
+          }).then(function () {
+            clearInterval(timer);
+            state.busyVideo = false;
+            makeVideoBtn.disabled = false;
+            $("back-to-image-btn").disabled = false;
+            if (makeVideoLabel.textContent === "Sedang membuat video…") {
+              makeVideoLabel.textContent = state.videoResultSrc ? "Buat Ulang Video" : "Buat Video";
+            }
+            refreshAuth();
+            updateLongPlan();
+          });
+        }
+
+        /* ---------- ringkasan ---------- */
+        function costumeSummary() {
+          var note = costumePrompt.value.trim();
+          if (state.costumeName) return "Dari gambar 2 (" + state.costumeName + ")" + (note ? " · catatan: " + note : "");
+          if (note) return note;
+          return "Belum ditentukan";
+        }
+        function bgSummary() {
+          if (state.bgMode === "gambar2") return "Latar gambar 2";
+          if (state.bgMode === "teks") return bgPrompt.value.trim() ? "Tulis sendiri: " + bgPrompt.value.trim() : "Tulis sendiri (belum diisi)";
+          return "Latar gambar 1";
+        }
+        function statusSummary() {
+          if (state.approved) {
+            return state.approvedKind === "asis" ? "Disetujui (gambar apa adanya)" : "Disetujui (hasil generate)";
+          }
+          if (state.resultSrc) return "Sudah dibuat, belum disetujui";
+          return "Belum disetujui";
+        }
+        function modeSummary() {
+          return state.videoMode === "gerakan" ? "Ikuti gerakan video referensi" : "Karakter persis dari gambar";
+        }
+        function updateSummary() {
+          $("sum-char").textContent = state.charName || "Belum dipilih";
+          $("sum-costume").textContent = costumeSummary();
+          $("sum-bg").textContent = bgSummary();
+          $("sum-fullbody").textContent = state.fullBody ? "Ya — kepala sampai kaki" : "Tidak";
+          $("sum-status").textContent = statusSummary();
+          $("sum-video").textContent = state.videoInfo || "Belum dipilih";
+          $("sum-mode").textContent = modeSummary();
+          $("sum-plan").textContent = planSummaryText();
+          $("sum-notes").textContent = motionNotes.value.trim() || "—";
+        }
+
+        $("copy-btn").addEventListener("click", function () {
+          var lines = [
+            "Motion Control — ringkasan pilihan",
+            "Gambar karakter: " + (state.charName || "belum dipilih"),
+            "Kostum: " + costumeSummary(),
+            "Latar hasil: " + bgSummary(),
+            "Full body: " + (state.fullBody ? "ya, kepala sampai kaki" : "tidak"),
+            "Status gambar: " + statusSummary().toLowerCase(),
+            "Video referensi: " + (state.videoInfo || "belum dipilih"),
+            "Mode video: " + modeSummary(),
+            "Durasi & potongan: " + planSummaryText(),
+            "Catatan gerakan: " + (motionNotes.value.trim() || "-")
+          ];
+          var text = lines.join("\n");
+          var feedback = $("copy-feedback");
+          function done() {
+            feedback.textContent = "Ringkasan tersalin.";
+            setTimeout(function () { feedback.textContent = ""; }, 3000);
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text, done); });
+          } else {
+            fallbackCopy(text, done);
+          }
+        });
+        function fallbackCopy(text, done) {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand("copy"); done(); } catch (e) { /* biarkan */ }
+          document.body.removeChild(ta);
+        }
+
+        /* ---------- reset ---------- */
+        $("reset-btn").addEventListener("click", function () {
+          if (state.busyImage || state.busyVideo) return;
+          if (state.charUrl) URL.revokeObjectURL(state.charUrl);
+          if (state.costumeUrl) URL.revokeObjectURL(state.costumeUrl);
+          if (state.videoUrl) URL.revokeObjectURL(state.videoUrl);
+          state.charName = ""; state.charUrl = ""; state.charFile = null;
+          state.costumeName = ""; state.costumeUrl = ""; state.costumeFile = null;
+          state.videoName = ""; state.videoUrl = ""; state.videoFile = null;
+          state.videoInfo = ""; state.videoDuration = 0;
+          state.bgMode = "referensi"; state.fullBody = true;
+          state.videoMode = "gerakan";
+          state.videoResultSrc = "";
+          state.approvedKind = "";
+
+          var ce = emptyImageSlot(charSlot, "char-empty");
+          ce.innerHTML =
+            '<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 3 3 3-3 5 5"/><circle cx="9" cy="9" r="1.6"/></svg>' +
+            "<strong>Ketuk untuk pilih gambar</strong><span>Karakter utuh, wajah terlihat jelas</span>";
+          charMeta.hidden = true;
+
+          var ke = emptyImageSlot(costumeSlot, "costume-empty");
+          ke.innerHTML =
+            '<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 4 7l2 4 2-1v10h8V10l2 1 2-4-5-3a3 3 0 0 1-6 0z"/></svg>' +
+            "<strong>Ketuk untuk pilih gambar kostum</strong>" +
+            "<span>Kostum hasil mengikuti gambar ini. Kosongkan bila kostum ditulis saja.</span>";
+          costumeMeta.hidden = true;
+          costumeRemove.hidden = true;
+          costumeLabel.textContent = "Kostum baru (tulis, atau pilih gambar kostum di atas)";
+          costumePrompt.value = "";
+          costumePrompt.placeholder = "Mis. kostum penari tradisional Jawa lengkap dengan sanggul dan selendang";
+          syncChips();
+
+          bgPrompt.value = "";
+          fullbodySwitch.setAttribute("aria-checked", "true");
+
+          videoSlot.classList.remove("filled");
+          videoSlot.innerHTML =
+            '<span class="empty" id="video-empty">' +
+            '<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM4 9.5h16M4 14.5h16M8.5 5v14M15.5 5v14"/></svg>' +
+            "<strong>Ketuk untuk pilih video</strong><span>Klip gerakan + musik, durasi berapa pun — yang panjang otomatis dipotong, digenerate per potongan, lalu disambung</span></span>";
+          videoMeta.hidden = true;
+          videoChange.hidden = true;
+          videoResultSlot.innerHTML = VIDEO_RESULT_EMPTY_HTML;
+          videoResultMeta.hidden = true;
+          downloadVideoBtn.hidden = true;
+          makeVideoLabel.textContent = "Buat Video";
+          motionNotes.value = "";
+
+          clearLongJob();
+          longPlan.hidden = true;
+          hideError(stage1Error);
+          hideError(stage2Error);
+          generateNotice.classList.remove("show");
+          videoNotice.classList.remove("show");
+          clearGeneratedImage();
+          setApproved(false);
+          syncBgButtons();
+          syncVideoMode();
+          updateSummary();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+
+        syncBgButtons();
+        syncVideoMode();
+        updateSummary();
+        refreshAuth();
+      })();
+    </script>
+  </body>
+</html>
